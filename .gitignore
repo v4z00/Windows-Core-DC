@@ -1,0 +1,24 @@
+# Private configuration, certificates and runtime
+config/settings.json
+settings.json
+settings.yml
+secrets.yml
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+*.crt
+*.kdbx
+certificates/
+logs/
+state/
+archives/
+private/
+.local/
+__pycache__/
+*.pyc
+.DS_Store
+AGENTS.md
