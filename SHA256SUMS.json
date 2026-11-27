@@ -19,7 +19,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "bddd80db96f29ff648c5d2e437efff057be59ce8c359817d9d6dbee983d7fe41",
+      "sha256": "f00860cc6348adc0dc376c68f2e686997620efcd5d81bcf11206673d21795b2f",
       "mode": "0644"
     },
     "LICENSE": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67",
+      "sha256": "80447316529fc62014fbaa047fb67c51ac30e32830cda370405349d8d66d196c",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -67,7 +67,7 @@
       "mode": "0644"
     },
     "roles/core_dc_suite/tasks/main.yml": {
-      "sha256": "1725db5990725a7412cc6c4acb559d603503015aec786024478f44e6d0e5f834",
+      "sha256": "ac338795b33296a0af32ca8c9cdbf611876ec8dc8ed526ab1f3584f2314715c8",
       "mode": "0644"
     },
     "src/CoreDCSuite/AD-Mgmt.ps1": {
@@ -204,6 +204,10 @@
     },
     "tests/test_core_suite.py": {
       "sha256": "412fe0248cc23b19231de6337164523c051ba512e2bb477a8cf0d5bf8dc16c30",
+      "mode": "0644"
+    },
+    "tests/test_role_context.py": {
+      "sha256": "c865ddc0ff454a9fb1c6d019540f83e01c527264bfd27a20c67ce5835c9dc2f1",
       "mode": "0644"
     }
   }

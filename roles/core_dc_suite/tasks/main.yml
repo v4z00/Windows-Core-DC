@@ -11,6 +11,12 @@
       - core_dc_integration is boolean
       - core_dc_autostart_group is match('^S-1-[0-9-]+$')
       - core_dc_adopt_existing_task is boolean
+- name: Verify Windows authentication prerequisites
+  ansible.builtin.include_role:
+    name: windows_connection_guard
+- name: Resolve the suite source before entering another role
+  ansible.builtin.set_fact:
+    core_dc_resolved_source_root: "{{ core_dc_source_root }}"
 - name: Preserve a pre-existing task that belongs to another installation
   ansible.windows.win_powershell:
     script: |
@@ -54,7 +60,7 @@
       - "{{ playbook_dir }}/../../../scripts/windows_signing_bundle.py"
       - inventory
       - --code-root
-      - "{{ core_dc_source_root }}"
+      - "{{ core_dc_resolved_source_root }}"
   delegate_to: localhost
   become: false
   vars:
@@ -68,7 +74,7 @@
   ansible.builtin.set_fact:
     core_dc_files: "{{ core_dc_inventory.stdout | from_json }}"
     core_dc_release: "{{ core_dc_root }}\\releases\\{{ core_dc_inventory.stdout | hash('sha256') }}"
-    core_dc_effective_source: "{{ core_dc_source_root }}"
+    core_dc_effective_source: "{{ core_dc_resolved_source_root }}"
   no_log: true
 - name: Sign the suite with the shared Allgm signing workflow
   ansible.builtin.include_role:
@@ -76,11 +82,12 @@
     tasks_from: bundle
   vars:
     windows_signing_source_kind: code-root
-    windows_signing_source_path: "{{ core_dc_source_root }}"
+    windows_signing_source_path: "{{ core_dc_resolved_source_root }}"
   when: windows_signing_effective.enabled
 - name: Select the verified signed source
   ansible.builtin.set_fact:
     core_dc_effective_source: "{{ windows_signed_bundle_root }}"
+    core_dc_release: "{{ core_dc_root }}\\releases\\{{ windows_signing_bundle.batch_id }}"
   when: windows_signing_effective.enabled and not ansible_check_mode
 - name: Create protected suite and state directories
   ansible.builtin.include_role:
@@ -124,7 +131,7 @@
 - name: Build private environment configuration from the neutral schema
   ansible.builtin.set_fact:
     core_dc_effective_config: |-
-      {{ (lookup('ansible.builtin.file', core_dc_source_root ~ '/config/settings.example.json') | from_json)
+      {{ (lookup('ansible.builtin.file', core_dc_resolved_source_root ~ '/config/settings.example.json') | from_json)
         | combine(core_dc_config, recursive=True)
         | combine({
           'Environment': {'StateRoot': core_dc_state_root},
@@ -146,6 +153,11 @@
     dest: "{{ core_dc_state_root }}\\config\\settings.json"
     backup: true
   no_log: true
+- name: Resolve the logon task command line for this release
+  ansible.builtin.set_fact:
+    core_dc_task_arguments: >-
+      -NoLogo -NoProfile -File "{{ core_dc_release }}\Autostart.ps1"
+      -ConfigPath "{{ core_dc_state_root }}\config\settings.json"
 - name: Manage only this suite's administrative logon task
   community.windows.win_scheduled_task:
     name: "{{ core_dc_task_name }}"
@@ -156,8 +168,7 @@
     run_level: highest
     actions:
       - path: '%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe'
-        arguments: "-NoLogo -NoProfile -File \"{{ core_dc_release }}\\Autostart.ps1\" -ConfigPath \"{{ core_dc_state_root\
-          \ }}\\config\\settings.json\""
+        arguments: "{{ core_dc_task_arguments }}"
         working_directory: "{{ core_dc_release }}"
     triggers:
       - type: logon
@@ -167,3 +178,21 @@
     stop_if_going_on_batteries: false
     enabled: "{{ core_dc_autostart }}"
     state: present
+- name: Read back the registered Core DC task
+  community.windows.win_scheduled_task_stat:
+    name: "{{ core_dc_task_name }}"
+    path: "{{ core_dc_task_path }}"
+  register: core_dc_registered_task
+  when: not ansible_check_mode
+- name: Verify the registered logon trigger and release action
+  ansible.builtin.assert:
+    that:
+      - core_dc_registered_task.task_exists
+      - core_dc_registered_task.settings.enabled == core_dc_autostart
+      - core_dc_registered_task.principal.logon_type == 'TASK_LOGON_GROUP'
+      - core_dc_registered_task.triggers | length == 1
+      - core_dc_registered_task.triggers[0].type == 'TASK_TRIGGER_LOGON'
+      - core_dc_registered_task.actions | length == 1
+      - core_dc_registered_task.actions[0].arguments == core_dc_task_arguments
+    fail_msg: The registered Core DC task does not match the configured administrator logon and release.
+  when: not ansible_check_mode
