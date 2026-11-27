@@ -67,7 +67,7 @@
       "mode": "0644"
     },
     "roles/core_dc_suite/tasks/main.yml": {
-      "sha256": "92dda883cab9221e1766230a1b37b046899338ad03c2c1b7a556b309606085c7",
+      "sha256": "1725db5990725a7412cc6c4acb559d603503015aec786024478f44e6d0e5f834",
       "mode": "0644"
     },
     "src/CoreDCSuite/AD-Mgmt.ps1": {

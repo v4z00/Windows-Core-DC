@@ -1,25 +1,31 @@
+---
 - name: Require an explicit target and separate private runtime directories
   ansible.builtin.assert:
     that:
-    - ansible_limit | default('') | trim | length > 0
-    - core_dc_root is match('^[A-Za-z]:\\\\[^\r\n]+$')
-    - core_dc_state_root is match('^[A-Za-z]:\\\\[^\r\n]+$')
-    - core_dc_root | lower != core_dc_state_root | lower
-    - core_dc_config is mapping
-    - core_dc_autostart is boolean
-    - core_dc_integration is boolean
-    - core_dc_autostart_group is match('^S-1-[0-9-]+$')
-    - core_dc_adopt_existing_task is boolean
+      - ansible_limit | default('') | trim | length > 0
+      - core_dc_root is match('^[A-Za-z]:\\\\[^\r\n]+$')
+      - core_dc_state_root is match('^[A-Za-z]:\\\\[^\r\n]+$')
+      - core_dc_root | lower != core_dc_state_root | lower
+      - core_dc_config is mapping
+      - core_dc_autostart is boolean
+      - core_dc_integration is boolean
+      - core_dc_autostart_group is match('^S-1-[0-9-]+$')
+      - core_dc_adopt_existing_task is boolean
 - name: Preserve a pre-existing task that belongs to another installation
   ansible.windows.win_powershell:
-    script: "[CmdletBinding(SupportsShouldProcess)]\nparam([string]$Name,[string]$Path,[bool]$Adopt)\n$ErrorActionPreference='Stop'\n\
-      $matches=@(Get-ScheduledTask -TaskPath $Path -ErrorAction SilentlyContinue | Where-Object TaskName -eq $Name)\n\
-      if ($matches.Count -and -not ([string]$matches[0].Description).StartsWith('[CoreDC]') -and -not $Adopt) {\n\
-      \    throw 'An existing task requires explicit adoption before this suite may update it.'\n}\n$Ansible.Changed=$false\n"
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param([string]$Name,[string]$Path,[bool]$Adopt)
+      $ErrorActionPreference='Stop'
+      $matches=@(Get-ScheduledTask -TaskPath $Path -ErrorAction SilentlyContinue | Where-Object TaskName -eq $Name)
+      if ($matches.Count -and -not ([string]$matches[0].Description).StartsWith('[CoreDC]') -and -not $Adopt) {
+          throw 'An existing task requires explicit adoption before this suite may update it.'
+      }
+      $Ansible.Changed=$false
     parameters:
-      Name: '{{ core_dc_task_name }}'
-      Path: '{{ core_dc_task_path }}'
-      Adopt: '{{ core_dc_adopt_existing_task }}'
+      Name: "{{ core_dc_task_name }}"
+      Path: "{{ core_dc_task_path }}"
+      Adopt: "{{ core_dc_adopt_existing_task }}"
 - name: Prepare the shared library when job integration is enabled
   ansible.builtin.include_role:
     name: windows_script_library
@@ -31,15 +37,11 @@
     tasks_from: validate
 - name: Read the effective execution policy without changing it
   ansible.windows.win_powershell:
-    script: '[CmdletBinding(SupportsShouldProcess)]
-
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
       param()
-
       $Ansible.Changed = $false
-
       $Ansible.Result = [string](Get-ExecutionPolicy)
-
-      '
   register: core_dc_execution_policy
 - name: Preserve an enforced signing policy
   ansible.builtin.assert:
@@ -48,11 +50,11 @@
 - name: Inventory only PowerShell code without reading private configurations
   ansible.builtin.command:
     argv:
-    - '{{ ansible_playbook_python }}'
-    - '{{ playbook_dir }}/../../../scripts/windows_signing_bundle.py'
-    - inventory
-    - --code-root
-    - '{{ core_dc_source_root }}'
+      - "{{ ansible_playbook_python }}"
+      - "{{ playbook_dir }}/../../../scripts/windows_signing_bundle.py"
+      - inventory
+      - --code-root
+      - "{{ core_dc_source_root }}"
   delegate_to: localhost
   become: false
   vars:
@@ -64,9 +66,9 @@
   check_mode: false
 - name: Keep the explicit source files and versioned target
   ansible.builtin.set_fact:
-    core_dc_files: '{{ core_dc_inventory.stdout | from_json }}'
-    core_dc_release: '{{ core_dc_root }}\releases\{{ core_dc_inventory.stdout | hash(''sha256'') }}'
-    core_dc_effective_source: '{{ core_dc_source_root }}'
+    core_dc_files: "{{ core_dc_inventory.stdout | from_json }}"
+    core_dc_release: "{{ core_dc_root }}\\releases\\{{ core_dc_inventory.stdout | hash('sha256') }}"
+    core_dc_effective_source: "{{ core_dc_source_root }}"
   no_log: true
 - name: Sign the suite with the shared Allgm signing workflow
   ansible.builtin.include_role:
@@ -74,90 +76,94 @@
     tasks_from: bundle
   vars:
     windows_signing_source_kind: code-root
-    windows_signing_source_path: '{{ core_dc_source_root }}'
+    windows_signing_source_path: "{{ core_dc_source_root }}"
   when: windows_signing_effective.enabled
 - name: Select the verified signed source
   ansible.builtin.set_fact:
-    core_dc_effective_source: '{{ windows_signed_bundle_root }}'
+    core_dc_effective_source: "{{ windows_signed_bundle_root }}"
   when: windows_signing_effective.enabled and not ansible_check_mode
 - name: Create protected suite and state directories
   ansible.builtin.include_role:
     name: windows_private_paths
   vars:
     windows_private_paths:
-    - '{{ core_dc_root }}'
-    - '{{ core_dc_root }}\releases'
-    - '{{ core_dc_release }}'
-    - '{{ core_dc_state_root }}'
-    - '{{ core_dc_state_root }}\config'
+      - "{{ core_dc_root }}"
+      - "{{ core_dc_root }}\\releases"
+      - "{{ core_dc_release }}"
+      - "{{ core_dc_state_root }}"
+      - "{{ core_dc_state_root }}\\config"
 - name: Protect the explicit release subdirectories
   ansible.builtin.include_role:
     name: windows_private_paths
   vars:
     windows_private_paths:
-    - '{{ core_dc_release }}\{{ core_dc_relative_dir | replace(''/'', ''\\'') }}'
-  loop: '{{ core_dc_files | map(attribute=''path'') | map(''dirname'') | reject(''equalto'', '''') | unique | list
-    }}'
+      - "{{ core_dc_release }}\\{{ core_dc_relative_dir | replace('/', '\\\\') }}"
+  loop: "{{ core_dc_files | map(attribute='path') | map('dirname') | reject('equalto', '') | unique | list }}"
   loop_control:
     loop_var: core_dc_relative_dir
 - name: Copy code into its own release without removing existing installations
   ansible.windows.win_copy:
-    src: '{{ core_dc_effective_source }}/{{ item.path }}'
-    dest: '{{ core_dc_release }}\{{ item.path | replace(''/'', ''\\'') }}'
-  loop: '{{ core_dc_files }}'
+    src: "{{ core_dc_effective_source }}/{{ item.path }}"
+    dest: "{{ core_dc_release }}\\{{ item.path | replace('/', '\\\\') }}"
+  loop: "{{ core_dc_files }}"
   loop_control:
-    label: '{{ item.path }}'
+    label: "{{ item.path }}"
 - name: Verify signatures again on the execution host
   ansible.windows.win_powershell:
-    script: 'param([string]$Root,[string]$Files,[string]$Thumbprint)
-
-      {{ lookup(''ansible.builtin.file'', playbook_dir ~ ''/../../../artifacts/script-library/windows/lib/functions/Resolve-JobSigningPath.ps1'',
-      rstrip=False) }}
-
-      {{ lookup(''ansible.builtin.file'', playbook_dir ~ ''/../../../artifacts/script-library/windows/lib/functions/Test-JobSignedBundle.ps1'',
-      rstrip=False) }}
-
-      if (-not (Test-JobSignedBundle -Root $Root -Files ($Files | ConvertFrom-Json) -Thumbprint $Thumbprint)) {
-      throw ''Core DC signature validation failed.'' }; $Ansible.Changed = $false;'
+    script: |-
+      param([string]$Root,[string]$Files,[string]$Thumbprint)
+      {{ lookup('ansible.builtin.file', playbook_dir ~ '/../../../artifacts/script-library/windows/lib/functions/Resolve-JobSigningPath.ps1', rstrip=False) }}
+      {{ lookup('ansible.builtin.file', playbook_dir ~ '/../../../artifacts/script-library/windows/lib/functions/Test-JobSignedBundle.ps1', rstrip=False) }}
+      if (-not (Test-JobSignedBundle -Root $Root -Files ($Files | ConvertFrom-Json) -Thumbprint $Thumbprint)) { throw 'Core DC signature validation failed.' }; $Ansible.Changed = $false;
     parameters:
-      Root: '{{ core_dc_release }}'
-      Files: '{{ windows_signing_bundle.files | to_json }}'
-      Thumbprint: '{{ windows_signing_bundle.certificate_thumbprint }}'
+      Root: "{{ core_dc_release }}"
+      Files: "{{ windows_signing_bundle.files | to_json }}"
+      Thumbprint: "{{ windows_signing_bundle.certificate_thumbprint }}"
   when: windows_signing_effective.enabled and not ansible_check_mode
   no_log: true
 - name: Build private environment configuration from the neutral schema
   ansible.builtin.set_fact:
-    core_dc_effective_config: '{{ (lookup(''ansible.builtin.file'', core_dc_source_root ~ ''/config/settings.example.json'')
-      | from_json) | combine(core_dc_config, recursive=True) | combine({''Environment'': {''StateRoot'': core_dc_state_root},
-      ''Install'': {''TargetPath'': core_dc_root}, ''Integration'': {''Enabled'': core_dc_integration, ''LibraryRoot'':
-      windows_script_root | default(''''), ''DatabasePath'': windows_job_database | default('''')}, ''Signing'':
-      {''Required'': windows_signing_effective.enabled, ''PublisherThumbprint'': (windows_signing_public_info.stdout
-      | default(''{}'') | from_json).thumbprint | default('''')}}, recursive=True) }}'
+    core_dc_effective_config: |-
+      {{ (lookup('ansible.builtin.file', core_dc_source_root ~ '/config/settings.example.json') | from_json)
+        | combine(core_dc_config, recursive=True)
+        | combine({
+          'Environment': {'StateRoot': core_dc_state_root},
+          'Install': {'TargetPath': core_dc_root},
+          'Integration': {
+            'Enabled': core_dc_integration,
+            'LibraryRoot': windows_script_root | default(''),
+            'DatabasePath': windows_job_database | default('')
+          },
+          'Signing': {
+            'Required': windows_signing_effective.enabled,
+            'PublisherThumbprint': (windows_signing_public_info.stdout | default('{}') | from_json).thumbprint | default('')
+          }
+        }, recursive=True) }}
   no_log: true
 - name: Render private configuration outside the versioned source
   ansible.windows.win_copy:
-    content: '{{ core_dc_effective_config | to_nice_json }}'
-    dest: '{{ core_dc_state_root }}\config\settings.json'
+    content: "{{ core_dc_effective_config | to_nice_json }}"
+    dest: "{{ core_dc_state_root }}\\config\\settings.json"
     backup: true
   no_log: true
 - name: Manage only this suite's administrative logon task
   community.windows.win_scheduled_task:
-    name: '{{ core_dc_task_name }}'
-    path: '{{ core_dc_task_path }}'
+    name: "{{ core_dc_task_name }}"
+    path: "{{ core_dc_task_path }}"
     description: '[CoreDC] Open the Core DC suite in an administrative logon session'
-    group: '{{ core_dc_autostart_group }}'
+    group: "{{ core_dc_autostart_group }}"
     logon_type: group
     run_level: highest
     actions:
-    - path: '%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe'
-      arguments: -NoLogo -NoProfile -File "{{ core_dc_release }}\Autostart.ps1" -ConfigPath "{{ core_dc_state_root
-        }}\config\settings.json"
-      working_directory: '{{ core_dc_release }}'
+      - path: '%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe'
+        arguments: "-NoLogo -NoProfile -File \"{{ core_dc_release }}\\Autostart.ps1\" -ConfigPath \"{{ core_dc_state_root\
+          \ }}\\config\\settings.json\""
+        working_directory: "{{ core_dc_release }}"
     triggers:
-    - type: logon
+      - type: logon
     multiple_instances: 0
     execution_time_limit: PT0S
     disallow_start_if_on_batteries: false
     stop_if_going_on_batteries: false
-    enabled: '{{ core_dc_autostart }}'
+    enabled: "{{ core_dc_autostart }}"
     state: present
