@@ -2,19 +2,25 @@
 
 # Windows Core DC
 
-Interaktive Verwaltungskonsole für Windows Server Core und Domänencontroller mit
-AD-Verwaltung, Dienstzuständen und Systemdiagnose. Umgebungswerte stehen in einer
-externen Konfiguration.
+Eigenständige lokale Administrationskonsole für Windows Server Core und zusätzlich
+ein unabhängig aktualisierbares Allgm-Add-on. AD-Menüs, Dienste und Health-Abfragen
+nutzen externe JSON-Konfiguration. Eine Funktion pro Datei; gemeinsame SQL-, Mail-,
+Telegram- und Signierlogik kommt bei Integration aus Allgm.
 
-Die Suite wird gerade aus dem privaten Bestand vorbereitet. Das erste Grundgerüst
-ist ein Entwicklungsstand, kein installierter oder betrieblich freigegebener Release.
-Entwicklung auf `staging`; ein Quellcommit ist kein produktiver Rollout.
+`staging` ist eine Entwicklungsvorschau. Windows PowerShell 5.1, echte AD-Abfragen,
+Signierung und interaktiver Logon sind noch im begrenzten Pilot zu prüfen.
+[Änderungen](CHANGELOG.md) · [Bedienung und Installation](README.md) ·
+[Ansible-Deployment und Rückweg](integration/core-dc.md).
 
-Beim Deployment gehört ein schaltbarer Autostart bei administrativer Anmeldung dazu.
-Interaktive Menüs laufen in der Sitzung des angemeldeten Administrators. Hintergrund-
-jobs bleiben getrennt. Signierung, SQLite und Benachrichtigungen verwenden die
-Ansible-Allgm-Library; keine zweite allgemeine Library wird kopiert.
+Der native Installer verwaltet HKCU-Autostart für den aktuellen Benutzer. Das
+Ansible-Deployment nutzt einen schaltbaren administrativen Logon-Task, keine
+SYSTEM-Oberfläche. Bestehende fremde Aufgaben und Altstarter bleiben erhalten.
+Code, private Konfiguration und Laufzeitdaten sind getrennt. Keine produktiven
+Zugangsdaten, Domains, Zertifikate oder Hostprogramme gehören in dieses Repo.
 
-Echte Konfigurationen, Zugangsdaten und Signierschlüssel/Zertifikate bleiben privat.
-Der Originalbestand bleibt im privaten Archiv. GPO-Verknüpfungen erfolgen manuell;
-dieses Repository verteilt keine Richtlinien auf OUs.
+CoreDC wird mit eigener HTTPS-Quelle und SHA-Liste als `# addon=CoreDC` in der lokalen
+`versions.txt` registriert. Danach prüft der normale Update-Checker das Modul mit,
+inklusive Konflikterkennung und Sicherung/Rollback des Controllercodes. Das ist
+keine automatische Rücknahme bereits auf Windows verteilten Codes; dafür den
+gewählten alten Stand erneut verteilen und die private Konfigurationssicherung
+prüfen. Private Hosting-Skripte bleiben im lokalen Skriptprojekt.

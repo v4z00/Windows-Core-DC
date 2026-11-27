@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "profile": "CoreDC",
+  "files": {
+    ".githooks/pre-commit": {
+      "sha256": "6df3d04f2bf9bf2c05c113b8a9511630d8e769600d3872d39550bb67b963ba11",
+      "mode": "0755"
+    },
+    ".githooks/pre-push": {
+      "sha256": "17607aecedbd3a52d62f0593a26826b113d7622c0473ff2febfd751ba7bb4e1c",
+      "mode": "0755"
+    },
+    ".githooks/staging_manifest.py": {
+      "sha256": "613b305ea18aaecdcbb10310803916e01796598328551baff749f34ecc5e199d",
+      "mode": "0644"
+    },
+    ".gitignore": {
+      "sha256": "5b41d452088d010d2298f1985d989d0b7640efb16bcd1e0fa578cb1a9ae806ee",
+      "mode": "0644"
+    },
+    "CHANGELOG.md": {
+      "sha256": "bddd80db96f29ff648c5d2e437efff057be59ce8c359817d9d6dbee983d7fe41",
+      "mode": "0644"
+    },
+    "LICENSE": {
+      "sha256": "05fc5c2cb768e145ac6e8a5a170e73e97ac86acb6d66e03431f620be701d0829",
+      "mode": "0644"
+    },
+    "README.de.md": {
+      "sha256": "d4c67dfac834b177007554d613e10bb5696df996a3d8e6219099fa0169cff3a7",
+      "mode": "0644"
+    },
+    "README.md": {
+      "sha256": "1444054e40976a498968c49c43ccfd67c0a6c66abd252c73515ce23e78c269c9",
+      "mode": "0644"
+    },
+    "VERSION.txt": {
+      "sha256": "e9dd8507f4bf0c6f42458e41aea833ad0bd3f6127272335eee9bf4d58541ed67",
+      "mode": "0644"
+    },
+    "controller-addon.json": {
+      "sha256": "b5a51420532e6804d804962f62953d31e630f3996fcf60802d067993ecc7f196",
+      "mode": "0644"
+    },
+    "deploy.yml": {
+      "sha256": "e4cdc31b6bbe3427f7d967f1e437fb180aa90eee8d8ae0ba20ab60418b0f2821",
+      "mode": "0644"
+    },
+    "examples/core_dc.yml.example": {
+      "sha256": "437aec01eeded77a516b9e4d3618ebb0b417b27e215e3c559d3d1ff302d92f64",
+      "mode": "0644"
+    },
+    "integration/core-dc.json": {
+      "sha256": "dbb8855a15746bd2e0715dc06693c56bd751fd803d2603abad05c12047381434",
+      "mode": "0644"
+    },
+    "integration/core-dc.md": {
+      "sha256": "047c2065e954807eccab323f336ece1a2e2056352ac2a7a305573e08e5dd0dd4",
+      "mode": "0644"
+    },
+    "integration/core-dc.sh": {
+      "sha256": "42050d4a58c9212da3e2392e9eeffafa4435849954915e863285a6d8e3d70373",
+      "mode": "0755"
+    },
+    "roles/core_dc_suite/defaults/main.yml": {
+      "sha256": "93ba090993e5a56b1b0fb35f9a140918a1456973b94c82f2a58a6c7ad8b8e02a",
+      "mode": "0644"
+    },
+    "roles/core_dc_suite/tasks/main.yml": {
+      "sha256": "92dda883cab9221e1766230a1b37b046899338ad03c2c1b7a556b309606085c7",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/AD-Mgmt.ps1": {
+      "sha256": "47dcf2a8f1b78b05867e2c8b32b46d6f273c3776b1c5b760856d4438ed83f1c1",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/Ad-Health.ps1": {
+      "sha256": "ee6111995a470e2dd94d86414e101a89272b1b46c0813ee7ad0858b69f056d12",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/Ad-Shell.ps1": {
+      "sha256": "60674430dcfce70cf9e836c99b599f580f9e9c5ab158241d501e842122ed6ca4",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/Autostart.ps1": {
+      "sha256": "a67b39bce5232ad1c011ce298e31abe286ba6073f73dbfbb9c56c0a021912820",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/Sys-Clean.ps1": {
+      "sha256": "eba8997971f7db957321fdd97a21e722fd94932cd91b140e394758d1e81b571a",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/Sys-IP.ps1": {
+      "sha256": "b31f73b278d3521e94aab548c665e96639831d95042d7a76a23f3ad2cd28bcc5",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/Sys-ServiceCheck.ps1": {
+      "sha256": "cfc9175a0251ef33df62b599d752d7b66684261aac23ebd80613a278b9780c0c",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/config/settings.example.json": {
+      "sha256": "cd024ed8a53f4d93026e7b8aa66da762e5cbd66f29853e68e4ad0400d98b35c3",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/Common.ps1": {
+      "sha256": "aa073ef6dc3c017f63a6ef33a87a81993c3428e6437945d6131259fa01f91bb3",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Add-CoreHealthResult.ps1": {
+      "sha256": "4b85b2caa25a025a60bfc8adbf1aef4cd1a1ce7e37c6b59c3f2fa0a24a02c870",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/ConvertTo-NativeArgument.ps1": {
+      "sha256": "97120557df76c773c09ae84d9d82361127a781593b026a473f9028eca9eb252a",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-BitLocker.ps1": {
+      "sha256": "ac9af19f624161ed7b3e3a7a4496adde3dd9ea8c2fd0751cba3330c56f3be014",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-Disable.ps1": {
+      "sha256": "15f0a185c6e246fb5faa8df3dea2f2ffc5652595cdcbdf91707487e960eae372",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-Enable.ps1": {
+      "sha256": "a4f6822928d4ec4cf14df51dd776df2e6efdea3ffe2aa6442470e7e0f5355d46",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-FSMO.ps1": {
+      "sha256": "b8165fb537d5e78f75f0cbd63b5319a28f29d1659b7ea021bfe781619febe276",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-LAPS.ps1": {
+      "sha256": "3c0c81f460e7120ae98a87390b7feb21a70ddf3b12220f8b0a82756b9fe612de",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-ListAdmins.ps1": {
+      "sha256": "f181e9483259d05954db491ef07f7d1c1a38ca37e5abf62071dc70e095eba2ee",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-ListProblems.ps1": {
+      "sha256": "e73d12b4e5257307651d14d3541ff26d20785df2bbfe35abbee2064a6a99d36f",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-Recycle.ps1": {
+      "sha256": "1effd40b3ed9be6e8d6dd806d2e5aeb8fec756a0a1ce0a7b751b7a55d10ba6df",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-Reset.ps1": {
+      "sha256": "7fdd4fbb3e4a4b77c7ff95c48de85b85765831a1e24ff50935c60c06e51dabd4",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Do-Unlock.ps1": {
+      "sha256": "dccdf438b56bf01380da73c886717c530cd45c8023423dd5ba7e1e399138c708",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Get-CleanupFiles.ps1": {
+      "sha256": "5dce9ee8061f4c2acd7349411e09a7fe8a1c7e9b3563d5c64f3e75b09a281543",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Invoke-SuiteNative.ps1": {
+      "sha256": "b8553a0db07dcfbd5ed9338d31b65c1c078db923e5b52644fb01d963e3358dd2",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Set-ConfigDefault.ps1": {
+      "sha256": "5c18f94c6b3b605947fc5a2512cd7f87aa5ef37e8e01749ee40cb7a40b958a96",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Show-Header.ps1": {
+      "sha256": "89de91d5da740cb05a6bc23fe351b742f20e06c006ee6a87f269a36df2b5b971",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Show-MOTD.ps1": {
+      "sha256": "ab75055e2df3ad0c9c84ea9226c168cb9b655fd6811e13283a0e94500a22f729",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Start-SuiteScript.ps1": {
+      "sha256": "8a548adef812c8857b71fca9d91d0cd49fc5b0be044fe70eec05731cee8b4995",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Write-AtomicText.ps1": {
+      "sha256": "9a71b7a194732636d49b78c83978f0836e286c6808df10fa1836c63e23264e9b",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/manuel/Check-Folder-Size.ps1": {
+      "sha256": "a4ca65d2285b4aff0a2d31be669ad171f986195be8c00f4df598928635c84543",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/manuel/Install.ps1": {
+      "sha256": "6eb1f7a6da6dee8092ce51d9af1c6a9bf28acd321d07e273270cbcc774345f5a",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/manuel/black-powershell.ps1": {
+      "sha256": "520487858f96ec000bebd7397ab76618fd4ef6f3f57da6c0a92a10376189b7e1",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/manuel/set-autostart.ps1": {
+      "sha256": "c7d8a028bee5ec38c8a22e9d8c6e053778d4647da314022624afab867afd7de2",
+      "mode": "0644"
+    },
+    "tests/health_fixture.ps1": {
+      "sha256": "073694e7c87392d86102e5c2fedb448327aafd8ff5e7476588d6f80816404eb1",
+      "mode": "0644"
+    },
+    "tests/test_core_suite.py": {
+      "sha256": "412fe0248cc23b19231de6337164523c051ba512e2bb477a8cf0d5bf8dc16c30",
+      "mode": "0644"
+    }
+  }
+}

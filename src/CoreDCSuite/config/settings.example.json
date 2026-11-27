@@ -1,0 +1,70 @@
+{
+  "SchemaVersion": 1,
+  "Install": {
+    "TargetPath": "C:\\CoreDCSuite",
+    "RegistryPath": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+    "RegistryShellName": "CoreDCSuite",
+    "RegistryHealthName": "CoreDCSuiteHealth"
+  },
+  "Environment": {
+    "Title": "Core DC administration",
+    "DomainName": "",
+    "DCs": [],
+    "SysvolServer": "",
+    "DriveLetter": "",
+    "StateRoot": "C:\\ProgramData\\CoreDCSuite",
+    "ManualScriptsPath": ""
+  },
+  "Autostart": {
+    "StartShell": true,
+    "StartHealth": true
+  },
+  "Health": {
+    "HealthLogName": "health.json",
+    "MaxAgeMinutes": 60
+  },
+  "Cleanup": {
+    "TempPaths": [],
+    "TempAgeDays": 7,
+    "IisLogPath": "",
+    "LogAgeDays": 30,
+    "CheckmkTempPath": "",
+    "CheckmkCacheAgeDays": 7,
+    "EnableReTrim": false,
+    "ComponentCleanupEnabled": true
+  },
+  "Services": [
+    "NTDS",
+    "DNS",
+    "DFSR",
+    "Netlogon",
+    "W32Time"
+  ],
+  "Backup": {
+    "Mode": "SystemState"
+  },
+  "Checkmk": {},
+  "NXLog": {},
+  "Firewall": {},
+  "Veeam": {},
+  "Console": {
+    "ScreenColors": 7,
+    "FaceName": "Consolas",
+    "FontSize": 1048576
+  },
+  "FolderScan": {
+    "Path": "",
+    "Depth": 2,
+    "Top": 20
+  },
+  "Signing": {
+    "Required": false,
+    "PublisherThumbprint": ""
+  },
+  "Integration": {
+    "Enabled": false,
+    "LibraryRoot": "",
+    "DatabasePath": "",
+    "SecurityConfig": ""
+  }
+}

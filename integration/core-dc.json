@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "core-dc",
+      "description": "Deploy the independent Core DC administration suite",
+      "handler": "bin/control.d/core-dc.sh",
+      "feature": null,
+      "requires": [
+        "lib/control/helpers.sh",
+        "playbooks/windows/core_dc/deploy.yml"
+      ],
+      "aliases": []
+    }
+  ]
+}

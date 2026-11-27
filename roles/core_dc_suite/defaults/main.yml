@@ -1,0 +1,11 @@
+---
+core_dc_root: 'C:\CoreDCSuite'
+core_dc_state_root: 'C:\ProgramData\CoreDCSuite'
+core_dc_config: {}
+core_dc_autostart: true
+core_dc_autostart_group: S-1-5-32-544
+core_dc_task_path: '\Ansible\'
+core_dc_task_name: CoreDC administrative console
+core_dc_integration: true
+core_dc_source_root: "{{ role_path }}/../../src/CoreDCSuite"
+core_dc_adopt_existing_task: false

@@ -1,0 +1,14 @@
+# Local group/host variables. No domain-specific defaults are distributed.
+core_dc_root: 'C:\CoreDCSuite'
+core_dc_state_root: 'C:\ProgramData\CoreDCSuite'
+core_dc_autostart: true
+core_dc_integration: true
+core_dc_config:
+  Environment:
+    Title: Core DC administration
+    DomainName: ''  # Empty: discover from Active Directory.
+    DCs: []         # Empty: discover controllers in the selected domain.
+  Autostart:
+    StartShell: true
+    StartHealth: true
+# windows_script_signing is configured centrally in Allgm; no key in this add-on.

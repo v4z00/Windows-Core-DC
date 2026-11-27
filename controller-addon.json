@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "kind": "addon",
+  "name": "CoreDC",
+  "mount_prefix": "playbooks/windows/core_dc",
+  "payload": [
+    "deploy.yml",
+    "roles/",
+    "src/",
+    "examples/"
+  ],
+  "exports": {
+    "integration/core-dc.json": "bin/control.d/core-dc.json",
+    "integration/core-dc.sh": "bin/control.d/core-dc.sh",
+    "integration/core-dc.md": "descriptions/commands/core-dc.md"
+  },
+  "replaces": []
+}
