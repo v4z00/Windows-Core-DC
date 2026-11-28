@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.1.4 — 2026-11-28
+
+Keep one administration console per interactive Windows session. Start the
+optional logon health check in the background and keep interactive pauses in
+manual use. Refresh the signed release before deploying with Ansible.
+
 ## s0.1.3 — 2026-11-28
 
 Add an optional periodic, noninteractive health task with local SQLite history.

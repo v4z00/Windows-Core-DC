@@ -12,7 +12,6 @@ try {
     }
     if ($Config.Autostart.StartShell) { Start-SuiteScript 'Ad-Shell.ps1' }
     if ($Config.Autostart.StartHealth) {
-        $arguments = @('-PauseAtEnd')
-        Start-SuiteScript 'Ad-Health.ps1' $arguments
+        Start-SuiteScript 'Ad-Health.ps1' -Background
     }
-} catch { Write-Warning $_.Exception.Message; Read-Host 'Enter zum Schliessen' | Out-Null; exit 1 }
+} catch { Write-Warning $_.Exception.Message; exit 1 }

@@ -1,5 +1,5 @@
 ﻿function Start-SuiteScript {
-    param([Parameter(Mandatory)][string]$Name, [string[]]$Arguments = @())
+    param([Parameter(Mandatory)][string]$Name, [string[]]$Arguments = @(), [switch]$Background)
     if ($Name -notmatch '^[A-Za-z0-9_.-]+\.ps1$') { throw 'Explicit suite entry point required.' }
     $path = Join-Path $SuiteRoot $Name
     if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw 'Suite entry point missing.' }
@@ -10,7 +10,11 @@
         }
     }
     $powershell = Join-Path $env:SystemRoot 'System32/WindowsPowerShell/v1.0/powershell.exe'
-    $values = @('-NoLogo','-NoProfile','-File',$path) + $Arguments
+    $values = @('-NoLogo','-NoProfile')
+    if ($Background) { $values += '-NonInteractive' }
+    $values += @('-File', $path) + $Arguments
     $commandLine = @($values | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
-    Start-Process -FilePath $powershell -WorkingDirectory $SuiteRoot -ArgumentList $commandLine -ErrorAction Stop
+    $options = @{ FilePath = $powershell; WorkingDirectory = $SuiteRoot; ArgumentList = $commandLine; ErrorAction = 'Stop' }
+    if ($Background) { $options.WindowStyle = 'Hidden' }
+    Start-Process @options
 }
