@@ -11,6 +11,13 @@
       - core_dc_integration is boolean
       - core_dc_autostart_group is match('^S-1-[0-9-]+$')
       - core_dc_adopt_existing_task is boolean
+      - core_dc_health_schedule_enabled is boolean
+      - not core_dc_health_schedule_enabled or core_dc_integration
+      - core_dc_health_task_name | lower != core_dc_task_name | lower
+      - core_dc_health_start_boundary is match('^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$')
+      - core_dc_health_interval_minutes is integer
+      - core_dc_health_interval_minutes >= 5 and core_dc_health_interval_minutes <= 720
+      - 1440 % core_dc_health_interval_minutes == 0
 - name: Verify Windows authentication prerequisites
   ansible.builtin.include_role:
     name: windows_connection_guard
@@ -31,9 +38,12 @@
       }
       $Ansible.Changed=$false
     parameters:
-      Name: "{{ core_dc_task_name }}"
+      Name: "{{ item }}"
       Path: "{{ core_dc_task_path }}"
       Adopt: "{{ core_dc_adopt_existing_task }}"
+  loop:
+    - "{{ core_dc_task_name }}"
+    - "{{ core_dc_health_task_name }}"
 - name: Prepare the shared library when job integration is enabled
   ansible.builtin.include_role:
     name: windows_script_library
@@ -143,6 +153,7 @@
         | combine({
           'Environment': {'StateRoot': core_dc_state_root},
           'Install': {'TargetPath': core_dc_root},
+          'Autostart': {'StartHealth': core_dc_config.Autostart.StartHealth | default(not core_dc_health_schedule_enabled)},
           'Integration': {
             'Enabled': core_dc_integration,
             'LibraryRoot': windows_script_root | default(''),
@@ -203,7 +214,9 @@
       }
       if ($task.Settings.Enabled -ne $Enabled -or $task.Principal.LogonType -ne 'Group' -or
           $group -ne $GroupSid -or $task.Principal.RunLevel -ne 'Highest' -or
+          $task.Principal.UserId -or [string]$task.Settings.MultipleInstances -ne 'Parallel' -or
           $triggers.Count -ne 1 -or $triggers[0].CimClass.CimClassName -ne 'MSFT_TaskLogonTrigger' -or
+          $triggers[0].UserId -or -not $triggers[0].Enabled -or
           $actions.Count -ne 1 -or $actions[0].Arguments -cne $Arguments -or
           [Environment]::ExpandEnvironmentVariables($actions[0].Execute) -ne $powerShell -or
           $actions[0].WorkingDirectory -ne $Release) {
@@ -218,3 +231,6 @@
       Arguments: "{{ core_dc_task_arguments }}"
       Release: "{{ core_dc_release }}"
   when: not ansible_check_mode
+
+- name: Manage the separate noninteractive health schedule
+  ansible.builtin.include_tasks: health_schedule.yml

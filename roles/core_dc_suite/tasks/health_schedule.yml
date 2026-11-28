@@ -1,0 +1,26 @@
+---
+- name: Register the periodic read-only health check
+  community.windows.win_scheduled_task:
+    name: "{{ core_dc_health_task_name }}"
+    path: "{{ core_dc_task_path }}"
+    description: '[CoreDC] Record a local domain controller health check in SQLite'
+    username: S-1-5-18
+    logon_type: service_account
+    actions:
+      - path: '%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe'
+        arguments: >-
+          -NoLogo -NoProfile -NonInteractive -File "{{ core_dc_release }}\Ad-Health.ps1"
+          -ConfigPath "{{ core_dc_state_root }}\config\settings.json"
+        working_directory: "{{ core_dc_release }}"
+    triggers:
+      - type: daily
+        start_boundary: "{{ core_dc_health_start_boundary }}"
+        repetition:
+          interval: "PT{{ core_dc_health_interval_minutes }}M"
+          duration: P1D
+    multiple_instances: 2
+    execution_time_limit: PT5M
+    start_when_available: true
+    disallow_start_if_on_batteries: false
+    stop_if_going_on_batteries: false
+    state: "{{ 'present' if core_dc_health_schedule_enabled else 'absent' }}"

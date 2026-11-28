@@ -1,6 +1,7 @@
 ﻿#requires -Version 5.1
 [CmdletBinding()]
-param([switch]$PauseAtEnd)
+param([switch]$PauseAtEnd, [string]$ConfigPath)
+if ($ConfigPath) { $env:CORE_DC_CONFIG = $ConfigPath }
 . (Join-Path $PSScriptRoot 'lib/Common.ps1')
 $ErrorActionPreference = 'Stop'
 $results = New-Object 'System.Collections.Generic.List[object]'
@@ -17,14 +18,32 @@ try {
     $controllers = @($Config.Environment.DCs)
     if (-not $controllers.Count) { $controllers = @(Get-ADDomainController -Filter * -Server $domain.DNSRoot | Select-Object -ExpandProperty HostName) }
     if (-not $controllers.Count) { throw 'No domain controller evidence.' }
+    $requirePartners = $controllers.Count -gt 1 -or [bool]$Config.Health.RequireReplicationPartners
+    $maxReplicationAge = [int]$Config.Health.MaxReplicationAgeMinutes
+    if ($maxReplicationAge -lt 0) { throw 'Replication age cannot be negative.' }
+    $replicationCutoff = [DateTime]::UtcNow.AddMinutes(-$maxReplicationAge)
     Add-CoreHealthResult -Results $results -Job $job -Name domain -Status success -Message 'Domain information available'
     foreach ($controller in $controllers) {
         try {
             $failures = @(Get-ADReplicationFailure -Target $controller -Scope Server -ErrorAction Stop)
             $partners = @(Get-ADReplicationPartnerMetadata -Target $controller -Scope Server -ErrorAction Stop)
             $badPartners = @($partners | Where-Object { $_.ConsecutiveReplicationFailures -gt 0 -or $_.LastReplicationResult -ne 0 })
-            $state = if ($failures.Count -or $badPartners.Count -or ($controllers.Count -gt 1 -and -not $partners.Count)) { 'failed' } else { 'success' }
-            Add-CoreHealthResult -Results $results -Job $job -Name ('replication:' + $controller) -Status $state -Message 'Structured AD replication status'
+            $stalePartners = @($partners | Where-Object {
+                $maxReplicationAge -gt 0 -and (-not $_.LastReplicationSuccess -or
+                    ([DateTime]$_.LastReplicationSuccess).ToUniversalTime() -lt $replicationCutoff)
+            })
+            $message = 'Structured AD replication status'
+            $state = 'success'
+            if ($failures.Count -or $badPartners.Count) {
+                $state = 'failed'; $message = 'Active Directory reports replication failures'
+            }
+            elseif ($requirePartners -and -not $partners.Count) {
+                $state = 'failed'; $message = 'No inbound replication partner reported'
+            }
+            elseif ($stalePartners.Count) {
+                $state = 'failed'; $message = 'Latest successful inbound replication is overdue'
+            }
+            Add-CoreHealthResult -Results $results -Job $job -Name ('replication:' + $controller) -Status $state -Message $message
         }
         catch { Add-CoreHealthResult -Results $results -Job $job -Name ('replication:' + $controller) -Status failed -Message 'Replication data unavailable' }
     }

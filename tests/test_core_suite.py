@@ -31,7 +31,7 @@ if ($bad.Count) {$bad|Out-String|Write-Error;exit 1}
             self.assertEqual(result.returncode,0,result.stderr)
     @unittest.skipUnless(PWSH,'Portable PowerShell runtime required')
     def test_structured_health_failure_and_incomplete_evidence(self):
-        for mode in ('healthy','replication-failure','empty-replication','dns-failure'):
+        for mode in ('healthy','replication-failure','empty-replication','stale-replication','dns-failure'):
             with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
                 result=subprocess.run([PWSH,'-NoProfile','-NonInteractive','-File',str(ROOT/'tests/health_fixture.ps1'),'-Suite',str(ROOT/'src/CoreDCSuite'),'-Directory',tmp,'-Mode',mode],capture_output=True,text=True,timeout=30)
                 self.assertEqual(result.returncode,0,result.stderr+result.stdout)

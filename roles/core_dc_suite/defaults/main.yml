@@ -9,3 +9,7 @@ core_dc_task_name: CoreDC administrative console
 core_dc_integration: true
 core_dc_source_root: "{{ role_path }}/../../src/CoreDCSuite"
 core_dc_adopt_existing_task: false
+core_dc_health_schedule_enabled: false
+core_dc_health_task_name: CoreDC health checks
+core_dc_health_start_boundary: '2020-01-01T00:15:00'
+core_dc_health_interval_minutes: 60

@@ -19,7 +19,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "8079f3c11e87089760829720b3f03f6616f6040c9a01d2458674cc5e94d91c2b",
+      "sha256": "ebba098cb7e8921f152aa381a86f8300110896933831d282aa40fac1a627f7a8",
       "mode": "0644"
     },
     "LICENSE": {
@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     "README.de.md": {
-      "sha256": "d4c67dfac834b177007554d613e10bb5696df996a3d8e6219099fa0169cff3a7",
+      "sha256": "049095ec6a109022a8ae3e1c7b71e6b8660b648903d1f462d41cd04b53ba16a8",
       "mode": "0644"
     },
     "README.md": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "297b50f08386d3521f8fdaf2f78eb8d9d0acdf452d2e61596905fba37208c792",
+      "sha256": "2d2454ef0edeb462a6ce8b25d387aaa74df08093d5cea0428a10ce55510c6326",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -47,7 +47,7 @@
       "mode": "0644"
     },
     "examples/core_dc.yml.example": {
-      "sha256": "437aec01eeded77a516b9e4d3618ebb0b417b27e215e3c559d3d1ff302d92f64",
+      "sha256": "b898f826e7600c8645c51bd41d55b8818bdbb15a0b0d10ff4972ba92e4e7bf94",
       "mode": "0644"
     },
     "integration/core-dc.json": {
@@ -55,7 +55,7 @@
       "mode": "0644"
     },
     "integration/core-dc.md": {
-      "sha256": "66115dc7d46ff0280633e33469aad984621c7281441ea3476790abebdd9615ac",
+      "sha256": "1e90b929a54ffb6035931d62fa87c0be1df600b9c3caf5a3f7ed99f6bc54db06",
       "mode": "0644"
     },
     "integration/core-dc.sh": {
@@ -63,11 +63,15 @@
       "mode": "0755"
     },
     "roles/core_dc_suite/defaults/main.yml": {
-      "sha256": "93ba090993e5a56b1b0fb35f9a140918a1456973b94c82f2a58a6c7ad8b8e02a",
+      "sha256": "2cd2289bd670564281cec62cf28eca0fda02dd2a924caf819ac37511ed8cbd99",
+      "mode": "0644"
+    },
+    "roles/core_dc_suite/tasks/health_schedule.yml": {
+      "sha256": "6a5da2e3acdb714189cf26a72107b33b3bfc7499365418005e0c98a7309c313b",
       "mode": "0644"
     },
     "roles/core_dc_suite/tasks/main.yml": {
-      "sha256": "7b88559aa0c84a0357396287db1180b169b7d32463f863f2c87aa52d5e16de15",
+      "sha256": "f5c84a33d7136412ecfdefb99db02e83d7c29a5ef0c433a995e9b4dc0e203c4b",
       "mode": "0644"
     },
     "src/CoreDCSuite/AD-Mgmt.ps1": {
@@ -75,11 +79,11 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Health.ps1": {
-      "sha256": "ee6111995a470e2dd94d86414e101a89272b1b46c0813ee7ad0858b69f056d12",
+      "sha256": "e2d0e2394044f09a9e0200e2f89b2fe285db74c000e3a4aa6da2a756f64ce9ab",
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Shell.ps1": {
-      "sha256": "60674430dcfce70cf9e836c99b599f580f9e9c5ab158241d501e842122ed6ca4",
+      "sha256": "59c9f1b5e2073db2d09f1cc7f7f8cb4e5473be823e5825f69ec68bfeccae792a",
       "mode": "0644"
     },
     "src/CoreDCSuite/Autostart.ps1": {
@@ -99,7 +103,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/config/settings.example.json": {
-      "sha256": "cd024ed8a53f4d93026e7b8aa66da762e5cbd66f29853e68e4ad0400d98b35c3",
+      "sha256": "51e3a187052ed80ff5852d672a53b8550b9adec1d88cda52ba905382c8a97f0d",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/Common.ps1": {
@@ -166,6 +170,10 @@
       "sha256": "5c18f94c6b3b605947fc5a2512cd7f87aa5ef37e8e01749ee40cb7a40b958a96",
       "mode": "0644"
     },
+    "src/CoreDCSuite/lib/functions/Show-CoreHealthDetails.ps1": {
+      "sha256": "24af0b6158626cf735ef7ecab159e4eb7e205b61958a5d1cba3493d28994f8b2",
+      "mode": "0644"
+    },
     "src/CoreDCSuite/lib/functions/Show-Header.ps1": {
       "sha256": "89de91d5da740cb05a6bc23fe351b742f20e06c006ee6a87f269a36df2b5b971",
       "mode": "0644"
@@ -199,11 +207,11 @@
       "mode": "0644"
     },
     "tests/health_fixture.ps1": {
-      "sha256": "073694e7c87392d86102e5c2fedb448327aafd8ff5e7476588d6f80816404eb1",
+      "sha256": "f79599c16921d1d357aa5b907d6a6687c39cf767b371528cd74b991ff3d4c487",
       "mode": "0644"
     },
     "tests/test_core_suite.py": {
-      "sha256": "412fe0248cc23b19231de6337164523c051ba512e2bb477a8cf0d5bf8dc16c30",
+      "sha256": "e0339351ea959b4cd2effc9abd5da5a702221913f84b137fe98a7ae6830a7a2a",
       "mode": "0644"
     },
     "tests/test_role_context.py": {

@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.1.3 — 2026-11-28
+
+Add an optional periodic, noninteractive health task with local SQLite history.
+Read health details in the administrative console. Validate the machine-wide
+group logon task and optionally require recent inbound AD replication evidence.
+Use the same Checkmk and summary pipeline as other jobs.
+
 ## s0.1.2 — 2026-11-28
 
 Copy the signed release receipt before verifying CoreDC on the target. The Allgm

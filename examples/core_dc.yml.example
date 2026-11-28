@@ -3,6 +3,13 @@ core_dc_root: 'C:\CoreDCSuite'
 core_dc_state_root: 'C:\ProgramData\CoreDCSuite'
 core_dc_autostart: true
 core_dc_integration: true
+core_dc_health_schedule_enabled: false # Enable after the native read-only pilot.
+core_dc_health_start_boundary: '2020-01-01T00:15:00' # First minute in host local time.
+core_dc_health_interval_minutes: 60
+script_jobs_checkmk_jobs:
+  - job: core-dc-health
+    max_age_seconds: 8100
+    max_runtime_seconds: 300
 core_dc_config:
   Environment:
     Title: Core DC administration
@@ -10,5 +17,9 @@ core_dc_config:
     DCs: []         # Empty: discover controllers in the selected domain.
   Autostart:
     StartShell: true
-    StartHealth: true
+    # StartHealth defaults to false when periodic health checks are enabled.
+  Health:
+    MaxAgeMinutes: 135
+    RequireReplicationPartners: false  # Enable for each DC in a multi-DC domain.
+    MaxReplicationAgeMinutes: 0       # Set a threshold appropriate for the AD site topology.
 # windows_script_signing is configured centrally in Allgm; no key in this add-on.

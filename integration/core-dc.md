@@ -9,12 +9,29 @@ Set `core_dc_inventory_group` if your inventory uses a different group name.
 The preview still needs a real Windows pilot; check mode does not prove ACLs,
 interactive logon, Active Directory cmdlets or native Authenticode.
 
-The default autostart is a task for an interactive administrative logon, using the
-Administrators SID rather than a localized group name. No password is stored by
-that task and it does not run an interactive menu as SYSTEM. `core_dc_autostart`
-disables this suite's task. Existing unrelated tasks/HKCU entries are preserved.
+The default autostart is a machine-wide logon task. With the built-in Administrators
+SID, it runs in every interactive administrator's own session. The trigger has no
+user filter and parallel sessions can each start the console. The task stores no
+password. `core_dc_autostart` disables it. Existing unrelated tasks/HKCU entries are preserved.
 An existing manual HKCU installation must be reviewed before enabling a second
 starter. The suite is not launched by deployment itself.
+
+Set `core_dc_health_schedule_enabled` to run Health every hour in the background
+as LocalSystem. Use `core_dc_health_start_boundary` and `core_dc_health_interval_minutes`
+to choose the host-local schedule. Each check and the exit code are written to
+the host's Allgm SQLite job store as `core-dc-health`. The protected health snapshot
+powers the console and its read-only `h` details menu. The background schedule
+defaults to hiding the separate logon health window. Each DC can read its own inbound AD replication metadata;
+`Health.RequireReplicationPartners` and `Health.MaxReplicationAgeMinutes` control
+missing and stale partner evidence. The probe reads AD and never initiates replication.
+
+Add `core-dc-health` to `script_jobs_checkmk_jobs` and deploy the Allgm job check
+with `ansible-playbook playbooks/scripts/checkmk_jobs.yml --limit INVENTORY_HOST`.
+Give a periodic job enough
+time to tolerate one missed run while still alarming on stale data. Include the
+DCs in the controller's collector targets. Mail and Telegram use the ordinary
+summary; the displayed worst outcome for the reporting window is one line per host
+and job. Full run history stays in SQLite.
 
 Set `core_dc_config` in local group/host variables. The neutral schema is at
 `playbooks/windows/core_dc/src/CoreDCSuite/config/settings.example.json`.

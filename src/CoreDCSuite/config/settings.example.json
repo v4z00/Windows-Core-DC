@@ -21,7 +21,9 @@
   },
   "Health": {
     "HealthLogName": "health.json",
-    "MaxAgeMinutes": 60
+    "MaxAgeMinutes": 60,
+    "RequireReplicationPartners": false,
+    "MaxReplicationAgeMinutes": 0
   },
   "Cleanup": {
     "TempPaths": [],

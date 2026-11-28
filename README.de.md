@@ -13,8 +13,10 @@ Signierung und interaktiver Logon sind noch im begrenzten Pilot zu prüfen.
 [Ansible-Deployment und Rückweg](integration/core-dc.md).
 
 Der native Installer verwaltet HKCU-Autostart für den aktuellen Benutzer. Das
-Ansible-Deployment nutzt einen schaltbaren administrativen Logon-Task, keine
-SYSTEM-Oberfläche. Bestehende fremde Aufgaben und Altstarter bleiben erhalten.
+Ansible-Deployment richtet den schaltbaren Autostart für jede interaktive Anmeldung
+in der Administratorgruppe ein. Für regelmäßige Healthchecks kann eine eigene
+Hintergrundaufgabe aktiviert werden. SQLite speist die Job-Zusammenfassung und
+Checkmk. Bestehende fremde Aufgaben und Altstarter bleiben erhalten.
 Code, private Konfiguration und Laufzeitdaten sind getrennt. Keine produktiven
 Zugangsdaten, Domains, Zertifikate oder Hostprogramme gehören in dieses Repo.
 

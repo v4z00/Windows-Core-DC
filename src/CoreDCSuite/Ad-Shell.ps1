@@ -12,7 +12,7 @@ while($true) {
         Write-Host "  (A1) 1) User ENTSPERREN               (S1) 6) IP-Konfiguration"
         Write-Host "  (A2) 2) LAPS PASSWORT                 (S2) 8) Task-Manager"
         Write-Host "  (A3) 3) User DEAKTIVIEREN             (S3) s) SCONFIG (Updates & Config)" -ForegroundColor Yellow
-        Write-Host "  (A4) 4) Gesperrte & Deakt. User       (S4) h) AD-HEALTH CHECK"
+        Write-Host "  (A4) 4) Gesperrte & Deakt. User       (S4) h) AD-HEALTH DETAILS"
         Write-Host "  (A5) 5) DOMAIN ADMINS                 (S5) c) CLEANER (Disk Free)"
         Write-Host "  (A0) a) >> AD-VOLLMENUE <<            (S6) v) AD-SERVICE CHECK" -ForegroundColor Cyan
 
@@ -36,7 +36,7 @@ while($true) {
             "6" { Start-SuiteScript -Name 'Sys-IP.ps1' -Arguments @() }
             "8" { Start-Process taskmgr.exe }
             "s" { Start-Process cmd.exe -ArgumentList "/c sconfig.cmd" }
-            "h" { Start-SuiteScript -Name 'Ad-Health.ps1' -Arguments @('-PauseAtEnd') }
+            "h" { Show-CoreHealthDetails; $null = Read-Host 'Enter zum Hauptmenue' }
             "c" { Start-SuiteScript -Name 'Sys-Clean.ps1' -Arguments @() }
             "v" { Start-SuiteScript -Name 'Sys-ServiceCheck.ps1' -Arguments @() }
 
