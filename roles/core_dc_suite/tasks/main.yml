@@ -23,6 +23,8 @@
       [CmdletBinding(SupportsShouldProcess)]
       param([string]$Name,[string]$Path,[bool]$Adopt)
       $ErrorActionPreference='Stop'
+      $Path = '\' + $Path.Trim('\')
+      if ($Path -ne '\') { $Path += '\' }
       $matches=@(Get-ScheduledTask -TaskPath $Path -ErrorAction SilentlyContinue | Where-Object TaskName -eq $Name)
       if ($matches.Count -and -not ([string]$matches[0].Description).StartsWith('[CoreDC]') -and -not $Adopt) {
           throw 'An existing task requires explicit adoption before this suite may update it.'
@@ -115,6 +117,11 @@
   loop: "{{ core_dc_files }}"
   loop_control:
     label: "{{ item.path }}"
+- name: Copy the signed source receipt before verification
+  ansible.windows.win_copy:
+    src: "{{ core_dc_effective_source }}/signed-manifest.json"
+    dest: "{{ core_dc_release }}\\signed-manifest.json"
+  when: windows_signing_effective.enabled and not ansible_check_mode
 - name: Verify signatures again on the execution host
   ansible.windows.win_powershell:
     script: |-
@@ -178,21 +185,36 @@
     stop_if_going_on_batteries: false
     enabled: "{{ core_dc_autostart }}"
     state: present
-- name: Read back the registered Core DC task
-  community.windows.win_scheduled_task_stat:
-    name: "{{ core_dc_task_name }}"
-    path: "{{ core_dc_task_path }}"
-  register: core_dc_registered_task
-  when: not ansible_check_mode
 - name: Verify the registered logon trigger and release action
-  ansible.builtin.assert:
-    that:
-      - core_dc_registered_task.task_exists
-      - core_dc_registered_task.settings.enabled == core_dc_autostart
-      - core_dc_registered_task.principal.logon_type == 'TASK_LOGON_GROUP'
-      - core_dc_registered_task.triggers | length == 1
-      - core_dc_registered_task.triggers[0].type == 'TASK_TRIGGER_LOGON'
-      - core_dc_registered_task.actions | length == 1
-      - core_dc_registered_task.actions[0].arguments == core_dc_task_arguments
-    fail_msg: The registered Core DC task does not match the configured administrator logon and release.
+  ansible.windows.win_powershell:
+    script: |
+      param([string]$Name,[string]$Path,[string]$GroupSid,[bool]$Enabled,
+            [string]$Arguments,[string]$Release)
+      $ErrorActionPreference = 'Stop'
+      $Path = '\' + $Path.Trim('\')
+      if ($Path -ne '\') { $Path += '\' }
+      $task = Get-ScheduledTask -TaskName $Name -TaskPath $Path
+      $actions = @($task.Actions)
+      $triggers = @($task.Triggers)
+      $group = [string]$task.Principal.GroupId
+      $powerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+      if ($group -and $group -notmatch '^S-1-') {
+          $group = ([Security.Principal.NTAccount]$group).Translate([Security.Principal.SecurityIdentifier]).Value
+      }
+      if ($task.Settings.Enabled -ne $Enabled -or $task.Principal.LogonType -ne 'Group' -or
+          $group -ne $GroupSid -or $task.Principal.RunLevel -ne 'Highest' -or
+          $triggers.Count -ne 1 -or $triggers[0].CimClass.CimClassName -ne 'MSFT_TaskLogonTrigger' -or
+          $actions.Count -ne 1 -or $actions[0].Arguments -cne $Arguments -or
+          [Environment]::ExpandEnvironmentVariables($actions[0].Execute) -ne $powerShell -or
+          $actions[0].WorkingDirectory -ne $Release) {
+          throw 'The registered Core DC task does not match the configured administrator logon and release.'
+      }
+      $Ansible.Changed = $false
+    parameters:
+      Name: "{{ core_dc_task_name }}"
+      Path: "{{ core_dc_task_path }}"
+      GroupSid: "{{ core_dc_autostart_group }}"
+      Enabled: "{{ core_dc_autostart }}"
+      Arguments: "{{ core_dc_task_arguments }}"
+      Release: "{{ core_dc_release }}"
   when: not ansible_check_mode

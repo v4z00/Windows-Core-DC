@@ -1,5 +1,13 @@
 # Changelog
 
+## s0.1.2 — 2026-11-28
+
+Copy the signed release receipt before verifying CoreDC on the target. The Allgm
+presigned cache supports a batch signed by the logged-in operator. Read back the
+logon task through the native Windows Task Scheduler cmdlets and validate its
+administrator SID, trigger and release. Select the domain-controller inventory
+group by default and use `core_dc_inventory_group` for a site-specific group.
+
 ## s0.1.1 — 2026-11-27
 
 Resolve the suite source before calling the central signer so signed deployment

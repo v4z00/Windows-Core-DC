@@ -19,7 +19,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "f00860cc6348adc0dc376c68f2e686997620efcd5d81bcf11206673d21795b2f",
+      "sha256": "8079f3c11e87089760829720b3f03f6616f6040c9a01d2458674cc5e94d91c2b",
       "mode": "0644"
     },
     "LICENSE": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "80447316529fc62014fbaa047fb67c51ac30e32830cda370405349d8d66d196c",
+      "sha256": "297b50f08386d3521f8fdaf2f78eb8d9d0acdf452d2e61596905fba37208c792",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -43,7 +43,7 @@
       "mode": "0644"
     },
     "deploy.yml": {
-      "sha256": "e4cdc31b6bbe3427f7d967f1e437fb180aa90eee8d8ae0ba20ab60418b0f2821",
+      "sha256": "46561979f155b256789472e8c1994fbf0601ed53addcc6c20ae63836bdb80b0e",
       "mode": "0644"
     },
     "examples/core_dc.yml.example": {
@@ -55,7 +55,7 @@
       "mode": "0644"
     },
     "integration/core-dc.md": {
-      "sha256": "047c2065e954807eccab323f336ece1a2e2056352ac2a7a305573e08e5dd0dd4",
+      "sha256": "66115dc7d46ff0280633e33469aad984621c7281441ea3476790abebdd9615ac",
       "mode": "0644"
     },
     "integration/core-dc.sh": {
@@ -67,7 +67,7 @@
       "mode": "0644"
     },
     "roles/core_dc_suite/tasks/main.yml": {
-      "sha256": "ac338795b33296a0af32ca8c9cdbf611876ec8dc8ed526ab1f3584f2314715c8",
+      "sha256": "7b88559aa0c84a0357396287db1180b169b7d32463f863f2c87aa52d5e16de15",
       "mode": "0644"
     },
     "src/CoreDCSuite/AD-Mgmt.ps1": {

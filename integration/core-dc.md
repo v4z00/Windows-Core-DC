@@ -4,6 +4,8 @@ Deploy the independent [Windows-Core-DC](https://github.com/v4z00/Windows-Core-D
 add-on with `bin/control core-dc --limit INVENTORY_HOST --check`, then the same
 command without `--check` after reviewing the plan. Explicit target selection is
 required. Windows access and the shared runtime/signing setup belong to Allgm.
+The play targets the inventory group `windows_domain_controllers` by default.
+Set `core_dc_inventory_group` if your inventory uses a different group name.
 The preview still needs a real Windows pilot; check mode does not prove ACLs,
 interactive logon, Active Directory cmdlets or native Authenticode.
 

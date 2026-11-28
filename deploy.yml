@@ -1,6 +1,6 @@
 ---
-- name: Deploy the independent Core DC suite on explicitly selected Windows hosts
-  hosts: all_windows_systems
+- name: Deploy the independent Core DC suite on explicitly selected domain controllers
+  hosts: "{{ core_dc_inventory_group | default('windows_domain_controllers') }}"
   gather_facts: false
   become: false
   roles:
