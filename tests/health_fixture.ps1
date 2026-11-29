@@ -10,6 +10,7 @@ if ($Mode -eq 'empty-replication') {
     $config.Health.RequireReplicationPartners=$true
 }
 if ($Mode -eq 'stale-replication') { $config.Health.MaxReplicationAgeMinutes=180 }
+if ($Mode -like 'dfsr-*') { $config.Health.DfsrEventLookbackMinutes=60 }
 $config|ConvertTo-Json -Depth 20|Set-Content -LiteralPath $configPath -Encoding UTF8
 function Import-Module {param($Name,$ErrorAction)}
 function Get-ADDomain { [pscustomobject]@{DNSRoot='example.invalid'} }
@@ -19,10 +20,35 @@ function Get-ADReplicationPartnerMetadata {param($Target,$Scope,$ErrorAction);if
 function Get-Service {param($Name,$ErrorAction);[pscustomobject]@{Status='Running'}}
 function Get-SmbShare {param($Name,$ErrorAction);[pscustomobject]@{Path=$Directory}}
 function Resolve-DnsName {param($Type,$Name,$ErrorAction);if ($Mode -eq 'dns-failure') {throw 'Nicht verfuegbar'};[pscustomobject]@{Type='SRV'}}
+function Get-WinEvent {
+    [CmdletBinding()]
+    param([string]$ListLog, [hashtable]$FilterHashtable, [int]$MaxEvents)
+    if ($ListLog) {
+        if ($ListLog -ne 'DFS Replication') { throw 'Unexpected event channel' }
+        if ($Mode -eq 'dfsr-unavailable') { throw 'Fixture cannot read the event channel' }
+        return [pscustomobject]@{IsEnabled = ($Mode -ne 'dfsr-disabled')}
+    }
+    if ($FilterHashtable.LogName -ne 'DFS Replication' -or $MaxEvents -ne 1 -or
+        ($FilterHashtable.Level -join ',') -ne '1,2' -or
+        $FilterHashtable.StartTime -lt [DateTime]::Now.AddMinutes(-61) -or
+        $FilterHashtable.StartTime -gt [DateTime]::Now.AddMinutes(-59)) {
+        throw 'Unexpected event filter'
+    }
+    if ($Mode -eq 'dfsr-healthy') {
+        Write-Error -Message 'Fixture has no matching events' -ErrorId NoMatchingEventsFound -ErrorAction Stop
+    }
+    [pscustomobject]@{Id = 2213; Message = 'private-event-body'}
+}
 & (Join-Path $Suite 'Ad-Health.ps1') -ConfigPath $configPath
 $code=$LASTEXITCODE
 $snapshot=[IO.File]::ReadAllText((Join-Path $Directory 'health.json'))|ConvertFrom-Json
-if ($Mode -eq 'healthy') {
+if ($Mode -in 'healthy','dfsr-healthy') {
  if ($code -ne 0 -or $snapshot.status -ne 'success') {throw 'Healthy fixture did not succeed'}
 } else {if ($code -eq 0 -or $snapshot.status -ne 'failed') {throw 'Incomplete evidence was reported green'}}
 if ($snapshot.schema -ne 1 -or $snapshot.checks.Count -lt 5 -or -not $snapshot.updated_utc) {throw 'Invalid health snapshot'}
+$dfsr = @($snapshot.checks | Where-Object name -eq 'dfsr:local-event-log')
+if ($Mode -like 'dfsr-*' -and $dfsr.Count -ne 1) { throw 'Expected DFS Replication result' }
+if ($Mode -eq 'healthy' -and $dfsr.Count) { throw 'DFS Replication check must be opt-in' }
+if ($Mode -eq 'dfsr-error' -and $dfsr[0].message -ne 'Recent DFS Replication event ID 2213') {
+    throw 'Expected a sanitized event ID in the health snapshot'
+}

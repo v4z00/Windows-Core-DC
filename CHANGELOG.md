@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.1.5 — 2026-11-29
+
+Add an opt-in DFS Replication health check for the local domain controller.
+Set `Health.DfsrEventLookbackMinutes` in the private configuration and refresh
+the signed release before deploying. Event IDs appear in health details and
+the existing SQLite job history.
+
 ## s0.1.4 — 2026-11-28
 
 Keep one administration console per interactive Windows session. Start the

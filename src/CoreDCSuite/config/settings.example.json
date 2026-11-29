@@ -23,7 +23,8 @@
     "HealthLogName": "health.json",
     "MaxAgeMinutes": 60,
     "RequireReplicationPartners": false,
-    "MaxReplicationAgeMinutes": 0
+    "MaxReplicationAgeMinutes": 0,
+    "DfsrEventLookbackMinutes": 0
   },
   "Cleanup": {
     "TempPaths": [],

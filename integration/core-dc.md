@@ -25,6 +25,12 @@ defaults to hiding the separate logon health window. Each DC can read its own in
 `Health.RequireReplicationPartners` and `Health.MaxReplicationAgeMinutes` control
 missing and stale partner evidence. The probe reads AD and never initiates replication.
 
+Set `Health.DfsrEventLookbackMinutes` to check the local DFS Replication event
+log for critical and error events in that window. The valid range is 1 to
+10080 minutes. The default of 0 disables the check. Checkmk receives the job
+outcome. The CoreDC detail view and SQLite store the latest event ID when
+the check finds an error. Event messages stay in Windows.
+
 Add `core-dc-health` to `script_jobs_checkmk_jobs` and deploy the Allgm job check
 with `ansible-playbook playbooks/scripts/checkmk_jobs.yml --limit INVENTORY_HOST`.
 Give a periodic job enough

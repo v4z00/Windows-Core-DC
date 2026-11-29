@@ -22,4 +22,5 @@ core_dc_config:
     MaxAgeMinutes: 135
     RequireReplicationPartners: false  # Enable for each DC in a multi-DC domain.
     MaxReplicationAgeMinutes: 0       # Set a threshold appropriate for the AD site topology.
+    DfsrEventLookbackMinutes: 0         # Set 1–10080 to check the local DFS Replication event log.
 # windows_script_signing is configured centrally in Allgm; no key in this add-on.

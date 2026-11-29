@@ -19,7 +19,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "cf914b531757d287a8e47907b77698c92e3124771884f1d01315f60cb035a2f6",
+      "sha256": "1f1645fe240460d75c3db8660080d087113f9799900565e898003425eec52380",
       "mode": "0644"
     },
     "LICENSE": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "8a3dad16d348c163566a456fcf650d85d7aeeda5e53d01ee1fa8dc15212915a7",
+      "sha256": "800cf1c0392b24de7c0a1c6ea6778ecb433dec71c49a150bce96a98477527b2f",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -47,7 +47,7 @@
       "mode": "0644"
     },
     "examples/core_dc.yml.example": {
-      "sha256": "b898f826e7600c8645c51bd41d55b8818bdbb15a0b0d10ff4972ba92e4e7bf94",
+      "sha256": "3921481d5f3e4c4e0965125831246ed11ec7514a501b2a3325fe594252b26932",
       "mode": "0644"
     },
     "integration/core-dc.json": {
@@ -55,7 +55,7 @@
       "mode": "0644"
     },
     "integration/core-dc.md": {
-      "sha256": "1e90b929a54ffb6035931d62fa87c0be1df600b9c3caf5a3f7ed99f6bc54db06",
+      "sha256": "cff9af5f18c975b13027d4225c854308afd3bec357e0b70ae7a1222f57a8aef3",
       "mode": "0644"
     },
     "integration/core-dc.sh": {
@@ -79,7 +79,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Health.ps1": {
-      "sha256": "e2d0e2394044f09a9e0200e2f89b2fe285db74c000e3a4aa6da2a756f64ce9ab",
+      "sha256": "219903da1c3b6ec0f183fa056a895c78931f86c3e91e96e3c8f2e4010732ee52",
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Shell.ps1": {
@@ -103,7 +103,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/config/settings.example.json": {
-      "sha256": "51e3a187052ed80ff5852d672a53b8550b9adec1d88cda52ba905382c8a97f0d",
+      "sha256": "f441ba7ef126579f79e815255bc7d5221295ef23b50095772fa43a60e96f86c4",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/Common.ps1": {
@@ -162,6 +162,10 @@
       "sha256": "5dce9ee8061f4c2acd7349411e09a7fe8a1c7e9b3563d5c64f3e75b09a281543",
       "mode": "0644"
     },
+    "src/CoreDCSuite/lib/functions/Get-CoreDfsrHealth.ps1": {
+      "sha256": "5ea0e24538de0bb0d0b83b1da846e8eb62f4e75a5467dae53dfd2f86a99b068d",
+      "mode": "0644"
+    },
     "src/CoreDCSuite/lib/functions/Invoke-SuiteNative.ps1": {
       "sha256": "b8553a0db07dcfbd5ed9338d31b65c1c078db923e5b52644fb01d963e3358dd2",
       "mode": "0644"
@@ -207,11 +211,11 @@
       "mode": "0644"
     },
     "tests/health_fixture.ps1": {
-      "sha256": "f79599c16921d1d357aa5b907d6a6687c39cf767b371528cd74b991ff3d4c487",
+      "sha256": "751a547c6d64ace736b38cf5e10cd75dc3bdc7f3e9ac20ae5453b41b9c6829eb",
       "mode": "0644"
     },
     "tests/test_core_suite.py": {
-      "sha256": "e0339351ea959b4cd2effc9abd5da5a702221913f84b137fe98a7ae6830a7a2a",
+      "sha256": "94b80466114f90fa9f6270cf429a69d592d63de1e57a2b8c2fb0fd122f3d0702",
       "mode": "0644"
     },
     "tests/test_role_context.py": {

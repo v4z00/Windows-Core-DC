@@ -64,6 +64,14 @@ try {
         }
         catch { Add-CoreHealthResult -Results $results -Job $job -Name ('share:' + $name) -Status failed -Message 'Domain share unavailable' }
     }
+    $dfsrLookback = [int]$Config.Health.DfsrEventLookbackMinutes
+    if ($dfsrLookback -lt 0 -or $dfsrLookback -gt 10080) {
+        throw 'The DFS Replication lookback must be between 0 and 10080 minutes.'
+    }
+    if ($dfsrLookback -gt 0) {
+        $dfsr = Get-CoreDfsrHealth -LookbackMinutes $dfsrLookback
+        Add-CoreHealthResult -Results $results -Job $job -Name 'dfsr:local-event-log' -Status $dfsr.status -Message $dfsr.message
+    }
     try {
         $records = @(Resolve-DnsName -Type SRV -Name ('_ldap._tcp.dc._msdcs.' + $domain.DNSRoot) -ErrorAction Stop | Where-Object Type -eq 'SRV')
         $state = if ($records.Count) { 'success' } else { 'failed' }
