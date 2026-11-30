@@ -1,6 +1,6 @@
 # Changelog
 
-## s0.1.7 – 2026-11-30 – Mark pending DFS Replication acceptance
+## 0.1.7 – 2026-11-30 – Mark pending DFS Replication acceptance
 
 Mark the pending native DFS Replication and Checkmk reporting pilot in the
 deployment description. No host configuration changes are required.
