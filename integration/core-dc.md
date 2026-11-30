@@ -6,8 +6,8 @@ command without `--check` after reviewing the plan. Explicit target selection is
 required. Windows access and the shared runtime/signing setup belong to Allgm.
 The play targets the inventory group `windows_domain_controllers` by default.
 Set `core_dc_inventory_group` if your inventory uses a different group name.
-The preview still needs a real Windows pilot; check mode does not prove ACLs,
-interactive logon, Active Directory cmdlets or native Authenticode.
+Verify ACLs, interactive logon, Active Directory cmdlets and native Authenticode
+on the intended pilot before a wider rollout.
 
 The default autostart is a machine-wide logon task. With the built-in Administrators
 SID, it runs in every interactive administrator's own session. The trigger has no
@@ -24,6 +24,10 @@ powers the console and its read-only `h` details menu. The background schedule
 defaults to hiding the separate logon health window. Each DC can read its own inbound AD replication metadata;
 `Health.RequireReplicationPartners` and `Health.MaxReplicationAgeMinutes` control
 missing and stale partner evidence. The probe reads AD and never initiates replication.
+
+> **WIP** — End-to-end acceptance of native DFS Replication events and their
+> reporting in CoreDC, SQLite and Checkmk is pending. Die durchgängige Abnahme
+> der nativen DFSR-Ereignisse in CoreDC, SQLite und Checkmk steht aus.
 
 Set `Health.DfsrEventLookbackMinutes` to check the local DFS Replication event
 log for critical and error events in that window. The valid range is 1 to

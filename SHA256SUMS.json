@@ -19,7 +19,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "5443d0e6e1e1fd5a3e6933c49fd045c44a98e14f38582514c53c612e6ea0b5b0",
+      "sha256": "b179738bb71a55bcc587d01c55d5b0abd0cf36eeb6275183f6119ea1695aaebb",
       "mode": "0644"
     },
     "LICENSE": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "1f2110568627307becae713f8b808f3d9d912d4b2a24ed6a78605f03f7437d3c",
+      "sha256": "ba57e7c7f71876d645bcdd9fb070f2dea8e6db5ed284a7e3d85c6b7d2409fef1",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -55,7 +55,7 @@
       "mode": "0644"
     },
     "integration/core-dc.md": {
-      "sha256": "cff9af5f18c975b13027d4225c854308afd3bec357e0b70ae7a1222f57a8aef3",
+      "sha256": "da5670f9f661f98696f7fb0c19af6dec727508b7fe4a90f2f61eca6da7e43367",
       "mode": "0644"
     },
     "integration/core-dc.sh": {
