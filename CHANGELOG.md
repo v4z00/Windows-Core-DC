@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.1.6 — 2026-11-30
+
+Treat AD replication failure records with a zero failure count as recovered.
+Current partner failures and stale or missing replication evidence still fail
+the health check. Refresh the signed release before deploying.
+
 ## s0.1.5 — 2026-11-29
 
 Add an opt-in DFS Replication health check for the local domain controller.

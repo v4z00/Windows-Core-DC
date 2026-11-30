@@ -25,7 +25,8 @@ try {
     Add-CoreHealthResult -Results $results -Job $job -Name domain -Status success -Message 'Domain information available'
     foreach ($controller in $controllers) {
         try {
-            $failures = @(Get-ADReplicationFailure -Target $controller -Scope Server -ErrorAction Stop)
+            $failures = @(Get-ADReplicationFailure -Target $controller -Scope Server -ErrorAction Stop |
+                Where-Object { $_.FailureCount -gt 0 })
             $partners = @(Get-ADReplicationPartnerMetadata -Target $controller -Scope Server -ErrorAction Stop)
             $badPartners = @($partners | Where-Object { $_.ConsecutiveReplicationFailures -gt 0 -or $_.LastReplicationResult -ne 0 })
             $stalePartners = @($partners | Where-Object {

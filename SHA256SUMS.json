@@ -19,7 +19,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "1f1645fe240460d75c3db8660080d087113f9799900565e898003425eec52380",
+      "sha256": "b226751415527a7524d8e058152f7fd306f9050bf6f278594fbbce57f007f2c2",
       "mode": "0644"
     },
     "LICENSE": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "800cf1c0392b24de7c0a1c6ea6778ecb433dec71c49a150bce96a98477527b2f",
+      "sha256": "1f2110568627307becae713f8b808f3d9d912d4b2a24ed6a78605f03f7437d3c",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -79,7 +79,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Health.ps1": {
-      "sha256": "219903da1c3b6ec0f183fa056a895c78931f86c3e91e96e3c8f2e4010732ee52",
+      "sha256": "d52611ccb0c3677e09f63095768984f0c58f3a3119714c685736291e71f092f5",
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Shell.ps1": {
@@ -211,11 +211,11 @@
       "mode": "0644"
     },
     "tests/health_fixture.ps1": {
-      "sha256": "751a547c6d64ace736b38cf5e10cd75dc3bdc7f3e9ac20ae5453b41b9c6829eb",
+      "sha256": "0a4b512e52ffbe82e0e421448cbf2037436a6fd24d9a36a6be29af7d72a95243",
       "mode": "0644"
     },
     "tests/test_core_suite.py": {
-      "sha256": "94b80466114f90fa9f6270cf429a69d592d63de1e57a2b8c2fb0fd122f3d0702",
+      "sha256": "951550f4554a72afce5366e6ee58c47e4541501d7a3e24ef08a7832c34736734",
       "mode": "0644"
     },
     "tests/test_role_context.py": {

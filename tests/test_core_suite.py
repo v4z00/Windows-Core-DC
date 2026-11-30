@@ -32,7 +32,8 @@ if ($bad.Count) {$bad|Out-String|Write-Error;exit 1}
     @unittest.skipUnless(PWSH,'Portable PowerShell runtime required')
     def test_structured_health_failure_and_incomplete_evidence(self):
         for mode in (
-            'healthy', 'replication-failure', 'empty-replication', 'stale-replication',
+            'healthy', 'replication-failure', 'replication-recovered',
+            'replication-partner-failure', 'empty-replication', 'stale-replication',
             'dns-failure', 'dfsr-healthy', 'dfsr-error', 'dfsr-disabled', 'dfsr-unavailable',
         ):
             with self.subTest(mode=mode),tempfile.TemporaryDirectory() as tmp:
