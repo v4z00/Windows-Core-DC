@@ -7,8 +7,9 @@ ein unabhängig aktualisierbares Allgm-Add-on. AD-Menüs, Dienste und Health-Abf
 nutzen externe JSON-Konfiguration. Eine Funktion pro Datei; gemeinsame SQL-, Mail-,
 Telegram- und Signierlogik kommt bei Integration aus Allgm.
 
-`staging` ist eine Entwicklungsvorschau. Windows PowerShell 5.1, echte AD-Abfragen,
-Signierung und interaktiver Logon sind noch im begrenzten Pilot zu prüfen.
+Der freigegebene Controllercode liegt auf `main`. Signierte Bereitstellung
+und ausgewählte Aufgaben vor dem breiteren Einsatz auf einem
+Domänencontroller im Pilot prüfen.
 [Änderungen](CHANGELOG.md) · [Bedienung und Installation](README.md) ·
 [Ansible-Deployment und Rückweg](integration/core-dc.md).
 

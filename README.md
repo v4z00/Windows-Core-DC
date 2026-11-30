@@ -7,8 +7,9 @@ AD administration, service state and system diagnostics share one local menu.
 Environment values come from an external JSON configuration. No domain, host,
 credential or certificate from the original environment is distributed.
 
-The `staging` branch is a development preview. Offline checks do not establish
-real Windows/Active Directory operation. [Changelog](CHANGELOG.md).
+Released controller code is available on `main`. Validate the signed
+deployment and selected tasks on a Windows domain-controller pilot before
+wider rollout. [Changelog](CHANGELOG.md).
 
 ## Standalone use
 
@@ -31,7 +32,7 @@ The standalone suite does not provide a second signing or notification service.
 ## Allgm add-on and updates
 
 CoreDC is independent of the site profile and has its own source, version, SHA-256
-manifest and update ownership. Install reviewed matching staging checkouts with:
+manifest and update ownership. Use matching released checkouts of Allgm and CoreDC:
 
 ```sh
 Ansible-Allgm/bin/install-controller --skip-runtime --target /path/to/controller \
@@ -44,9 +45,9 @@ For an existing controller, use the installer's `--update` preview, then its exa
 add-on in that invocation. The controller records `# addon=CoreDC` and a separate
 CoreDC row in its private `versions.txt`. Subsequent
 `bin/control update-check --remote --staging` previews the module through its own
-HTTPS source; normal `--remote` uses main after a stable release is published.
+HTTPS source. Normal `--remote` uses `main`.
 The existing checker supplies conflict detection, backup and controller rollback.
-[Allgm add-on lifecycle](https://github.com/v4z00/Ansible-Allgm/blob/staging/EXTENDING.md).
+[Allgm add-on lifecycle](https://github.com/v4z00/Ansible-Allgm/blob/main/EXTENDING.md).
 
 After configuring WinRM, the shared library and optional central signing, set
 private variables as in [the example](examples/core_dc.yml.example), then use

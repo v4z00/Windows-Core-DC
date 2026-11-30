@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.6 — 2026-11-30
+
+First release on `main`. Includes the standalone administration console,
+the Allgm add-on, the administrative logon task, and optional AD and DFS
+Replication health checks recorded in SQLite. Recovered AD replication
+records with a zero failure count are ignored. Generate a fresh signed
+bundle for an AllSigned deployment and validate the selected health and
+logon tasks on a domain-controller pilot before wider deployment.
+
 ## s0.1.6 — 2026-11-30
 
 Treat AD replication failure records with a zero failure count as recovered.
