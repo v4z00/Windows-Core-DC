@@ -1,6 +1,6 @@
 # Changelog
 
-## s0.1.8 – 2026-11-30 – Link the DFS Replication pilot
+## 0.1.8 – 2026-11-30 – Link the DFS Replication pilot
 
 Make the pending DFSR reporting check visible from both README editions.
 This documentation update requires no host configuration changes.
