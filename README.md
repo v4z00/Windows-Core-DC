@@ -11,6 +11,8 @@ Released controller code is available on `main`. Validate the signed
 deployment and selected tasks on a Windows domain-controller pilot before
 wider rollout. [Changelog](CHANGELOG.md).
 
+**WIP pilot task** · [Verify DFS Replication events and reporting through Checkmk](integration/core-dc.md#dfsr-pilot).
+
 ## Standalone use
 
 Copy `src/CoreDCSuite` into a private preparation directory. Copy

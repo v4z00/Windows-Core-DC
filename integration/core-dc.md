@@ -25,6 +25,8 @@ defaults to hiding the separate logon health window. Each DC can read its own in
 `Health.RequireReplicationPartners` and `Health.MaxReplicationAgeMinutes` control
 missing and stale partner evidence. The probe reads AD and never initiates replication.
 
+## DFSR pilot
+
 > **WIP** — End-to-end acceptance of native DFS Replication events and their
 > reporting in CoreDC, SQLite and Checkmk is pending. Die durchgängige Abnahme
 > der nativen DFSR-Ereignisse in CoreDC, SQLite und Checkmk steht aus.

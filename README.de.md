@@ -13,6 +13,8 @@ Domänencontroller im Pilot prüfen.
 [Änderungen](CHANGELOG.md) · [Bedienung und Installation](README.md) ·
 [Ansible-Deployment und Rückweg](integration/core-dc.md).
 
+**WIP-Pilotaufgabe** · [DFSR-Ereignisse und Meldung bis Checkmk abnehmen](integration/core-dc.md#dfsr-pilot).
+
 Der native Installer verwaltet HKCU-Autostart für den aktuellen Benutzer. Das
 Ansible-Deployment richtet den schaltbaren Autostart für jede interaktive Anmeldung
 in der Administratorgruppe ein. Für regelmäßige Healthchecks kann eine eigene

@@ -1,5 +1,10 @@
 # Changelog
 
+## s0.1.8 – 2026-11-30 – Link the DFS Replication pilot
+
+Make the pending DFSR reporting check visible from both README editions.
+This documentation update requires no host configuration changes.
+
 ## 0.1.7 – 2026-11-30 – Mark pending DFS Replication acceptance
 
 Mark the pending native DFS Replication and Checkmk reporting pilot in the
