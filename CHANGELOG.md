@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.9 – SSH-signed releases
+
+Reissue the current controller add-on with an SSH-signed release tag.
+
 ## 0.1.8 – 2026-11-30 – Link the DFS Replication pilot
 
 Make the pending DFSR reporting check visible from both README editions.
