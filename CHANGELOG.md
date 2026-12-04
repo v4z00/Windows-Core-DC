@@ -9,6 +9,8 @@ record their outcomes in the Windows Application log. Existing settings use
 safe defaults. Rerun the native installer or Ansible deployment to register the
 audit source. Refresh signed code for an AllSigned deployment.
 
+CI runs the Windows PowerShell checks alongside the Ubuntu and Debian controller checks.
+
 ## 0.1.9 – SSH-signed releases
 
 Reissue the current controller add-on with an SSH-signed release tag.
