@@ -103,8 +103,8 @@ jobs:
           persist-credentials: false
       - name: Install PowerShell modules
         run: |
-          Install-Module Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Force
-          Install-Module PSScriptAnalyzer -RequiredVersion 1.24.0 -Scope CurrentUser -Force
+          Install-PSResource -Name Pester -Version 5.7.1 -Scope CurrentUser -Repository PSGallery -TrustRepository
+          Install-PSResource -Name PSScriptAnalyzer -Version 1.24.0 -Scope CurrentUser -Repository PSGallery -TrustRepository
       - name: Pester
         run: |
           Import-Module Pester -RequiredVersion 5.7.1
