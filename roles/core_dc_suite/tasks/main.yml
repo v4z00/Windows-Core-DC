@@ -145,6 +145,14 @@
       Thumbprint: "{{ windows_signing_bundle.certificate_thumbprint }}"
   when: windows_signing_effective.enabled and not ansible_check_mode
   no_log: true
+- name: Register the CoreDCSuite Application event source
+  ansible.windows.win_powershell:
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param()
+      $ErrorActionPreference = 'Stop'
+      {{ lookup('ansible.builtin.file', core_dc_resolved_source_root ~ '/lib/functions/Register-CoreADAuditSource.ps1') }}
+      $Ansible.Changed = Register-CoreADAuditSource -CheckOnly:$Ansible.CheckMode
 - name: Build private environment configuration from the neutral schema
   ansible.builtin.set_fact:
     core_dc_effective_config: |-

@@ -15,6 +15,17 @@
     "StateRoot": "C:\\ProgramData\\CoreDCSuite",
     "ManualScriptsPath": ""
   },
+  "Reset": {
+    "ProtectedGroups": [
+      "Domain Admins",
+      "Enterprise Admins",
+      "Schema Admins",
+      "Administrators",
+      "Account Operators"
+    ],
+    "BlockAdminCount": true,
+    "ChangePasswordAtLogon": true
+  },
   "Autostart": {
     "StartShell": true,
     "StartHealth": true

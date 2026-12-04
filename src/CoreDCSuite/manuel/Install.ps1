@@ -1,6 +1,6 @@
 ﻿#Requires -Version 5.1
 #Requires -RunAsAdministrator
-<# Copies the suite and registers HKCU Run for the installing user.
+<# Copies the suite, registers the audit source, and configures HKCU Run for the installing user.
    Does not run cleanup, deploy agents, alter AD, or execute a backup.
    Existing configuration is preserved unless -ReplaceConfig is supplied.
 #>
@@ -35,7 +35,8 @@ if ($InstallBackupFeature -and $PSCmdlet.ShouldProcess('Windows Server Backup', 
     if (-not $result.Success) { throw 'Installation von Windows Server Backup fehlgeschlagen.' }
     if ($result.RestartNeeded -eq 'Yes') { Write-Warning 'Windows Server Backup benoetigt einen Neustart.' }
 }
-if ($PSCmdlet.ShouldProcess($target, 'Skripte installieren und Registry-Autostart konfigurieren')) {
+if ($PSCmdlet.ShouldProcess($target, 'Skripte installieren, Audit-Quelle registrieren und Registry-Autostart konfigurieren')) {
+    $null = Register-CoreADAuditSource
     New-Item -ItemType Directory -Path $target -Force | Out-Null
     $backupRoot = Join-Path $target ('install-backups\' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '-' + [guid]::NewGuid().ToString('N').Substring(0,8))
     New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null

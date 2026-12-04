@@ -1,5 +1,14 @@
 # Changelog
 
+## s0.1.9 – 2026-12-04 – Protect and audit AD account changes
+
+Password resets, account disables and enables require confirmation and block
+privileged accounts by default. Resets require matching secure entries, offer
+a password change at next sign-in and can unlock a locked account. The actions
+record their outcomes in the Windows Application log. Existing settings use
+safe defaults. Rerun the native installer or Ansible deployment to register the
+audit source. Refresh signed code for an AllSigned deployment.
+
 ## s0.1.8 – 2026-11-30 – Link the DFS Replication pilot
 
 Make the pending DFSR reporting check visible from both README editions.
