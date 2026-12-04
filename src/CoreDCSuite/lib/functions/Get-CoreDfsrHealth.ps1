@@ -12,8 +12,8 @@ function Get-CoreDfsrHealth {
             Level = 1, 2
             StartTime = [DateTime]::Now.AddMinutes(-$LookbackMinutes)
         }
-        $event = Get-WinEvent -FilterHashtable $filter -MaxEvents 1 -ErrorAction Stop
-        return @{status = 'failed'; message = ('Recent DFS Replication event ID {0}' -f $event.Id)}
+        $recentEvent = Get-WinEvent -FilterHashtable $filter -MaxEvents 1 -ErrorAction Stop
+        return @{status = 'failed'; message = ('Recent DFS Replication event ID {0}' -f $recentEvent.Id)}
     }
     catch {
         if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound,*') {

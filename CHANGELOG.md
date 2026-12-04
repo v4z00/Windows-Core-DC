@@ -1,5 +1,16 @@
 # Changelog
 
+## s0.1.10 – 2026-12-04 – Protect and audit AD account changes
+
+Password resets, account disables and enables require confirmation and block
+privileged accounts by default. Resets require matching secure entries, offer
+a password change at next sign-in and can unlock a locked account. The actions
+record their outcomes in the Windows Application log. Existing settings use
+safe defaults. Rerun the native installer or Ansible deployment to register the
+audit source. Refresh signed code for an AllSigned deployment.
+
+CI runs the Windows PowerShell checks alongside the Ubuntu and Debian controller checks.
+
 ## 0.1.9 – SSH-signed releases
 
 Reissue the current controller add-on with an SSH-signed release tag.

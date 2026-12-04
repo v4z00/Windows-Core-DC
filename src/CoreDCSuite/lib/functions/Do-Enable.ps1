@@ -1,14 +1,18 @@
 ﻿function Do-Enable {
-    Show-Header "USER AKTIVIEREN"
-    Write-Host "Suche deaktivierte Konten..." -Fore DarkGray
+    Show-Header 'USER AKTIVIEREN'
+    Write-Host 'Suche deaktivierte Konten...' -ForegroundColor DarkGray
     try {
-        $DisabledUsers = Search-ADAccount -UsersOnly -AccountDisabled | Select-Object Name, SamAccountName, LastLogonDate
-        if ($DisabledUsers) {
-            Write-Host "`nDEAKTIVIERTE USER:" -Fore Yellow
-            $DisabledUsers | Format-Table -AutoSize
-            $u = Read-Host "  Username zum Aktivieren"
-            try { Enable-ADAccount -Identity $u -ErrorAction Stop; Write-Host "  [OK] Account '$u' ist jetzt AKTIV." -Fore Green }
-            catch { Write-Host "  [ERR] Fehler: $($_.Exception.Message)" -Fore Red }
-        } else { Write-Host "  [OK] Keine deaktivierten Konten." -Fore Green }
-    } catch { Write-Host "  [ERR] Suche fehlgeschlagen." -Fore Red }
+        $disabledUsers = Search-ADAccount -UsersOnly -AccountDisabled -ErrorAction Stop |
+            Select-Object Name, SamAccountName, LastLogonDate
+    } catch {
+        Write-Host '  [ERR] Suche fehlgeschlagen.' -ForegroundColor Red
+        return
+    }
+    if (-not $disabledUsers) {
+        Write-Host '  [OK] Keine deaktivierten Konten.' -ForegroundColor Green
+        return
+    }
+    Write-Host "`nDEAKTIVIERTE USER:" -ForegroundColor Yellow
+    $disabledUsers | Format-Table -AutoSize | Out-Host
+    Invoke-CoreADAccountAction -Action Enable -Prompt '  Username zum Aktivieren'
 }

@@ -2,16 +2,24 @@
   "schema": 1,
   "profile": "CoreDC",
   "files": {
+    ".ansible-lint": {
+      "sha256": "5929262cea2276c18d02b38a4db271f93dc771563e8bc526b7624cc161e0bc6b",
+      "mode": "0644"
+    },
     ".githooks/pre-commit": {
       "sha256": "6df3d04f2bf9bf2c05c113b8a9511630d8e769600d3872d39550bb67b963ba11",
       "mode": "0755"
     },
     ".githooks/pre-push": {
-      "sha256": "17607aecedbd3a52d62f0593a26826b113d7622c0473ff2febfd751ba7bb4e1c",
+      "sha256": "d3397448fb334fce6cc264a83d287d3043424cb03162cbd67cbd52a577ce635d",
       "mode": "0755"
     },
     ".githooks/staging_manifest.py": {
-      "sha256": "613b305ea18aaecdcbb10310803916e01796598328551baff749f34ecc5e199d",
+      "sha256": "4a089da25a8e8db36d85d11237ea6b16d5aacebea6492b5dfa85b739de474fde",
+      "mode": "0644"
+    },
+    ".github/workflows/ci.yml": {
+      "sha256": "73b2e72c802a5759ccf6cb1094434d33f67fd6c2f1c26cd93120c0d1f14f7da2",
       "mode": "0644"
     },
     ".gitignore": {
@@ -19,7 +27,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "7d92a07aeb9c54fa685e939482895f9d9e33a621ccc47cbdb7b2aa0085369245",
+      "sha256": "f9bd949c765bf8dd05ea4f3d9fae34f92b452d69c2f2ed1a59065584c8ad42cf",
       "mode": "0644"
     },
     "LICENSE": {
@@ -27,15 +35,19 @@
       "mode": "0644"
     },
     "README.de.md": {
-      "sha256": "4929a330d62af4bfb08db77607c9346a5cd928211a7722cd0977e1b4948013e0",
+      "sha256": "edc13656e8d0bddd4538fe831f5592f8b77d9f5480a7fd80c43cd41f6d1486e0",
       "mode": "0644"
     },
     "README.md": {
-      "sha256": "0f1fdbb3ff54b7b8b42f2e7b4e7805d26f2e2187b5673c1a21c1c27e8d7fb2fa",
+      "sha256": "5ff66f16d43ac2bc880168ca22d8dd59528565cdc3ff851d8541dce56ca4e084",
+      "mode": "0644"
+    },
+    "SECURITY.md": {
+      "sha256": "f3a4033d9074aa612e9818249b4612997fc75065999b1ccf7e45a3acde71d446",
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "e358d84552808a5c0bd6679d690c283b938ebe15c2bd843c898681d093213107",
+      "sha256": "fecf23c4b3c2c29381d4c14cacb998939eb53f5791b99ab7e4e0bc7972c44524",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -71,7 +83,7 @@
       "mode": "0644"
     },
     "roles/core_dc_suite/tasks/main.yml": {
-      "sha256": "f5c84a33d7136412ecfdefb99db02e83d7c29a5ef0c433a995e9b4dc0e203c4b",
+      "sha256": "7abe19d6ef928e7d3819cf50027933d041e5890886c70ffbd80dfaebaaf15d1f",
       "mode": "0644"
     },
     "src/CoreDCSuite/AD-Mgmt.ps1": {
@@ -103,7 +115,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/config/settings.example.json": {
-      "sha256": "f441ba7ef126579f79e815255bc7d5221295ef23b50095772fa43a60e96f86c4",
+      "sha256": "05e9ba1a1e6a1615b92385e573d79e499ccd2bf6ce62165271daa9131178503c",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/Common.ps1": {
@@ -112,6 +124,10 @@
     },
     "src/CoreDCSuite/lib/functions/Add-CoreHealthResult.ps1": {
       "sha256": "4b85b2caa25a025a60bfc8adbf1aef4cd1a1ce7e37c6b59c3f2fa0a24a02c870",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Complete-CoreADPasswordReset.ps1": {
+      "sha256": "49c9ed70be0717bf3548a36d08416e6f8a1174d50917ad29c1f199fced3ab1b9",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/ConvertTo-NativeArgument.ps1": {
@@ -123,11 +139,11 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Disable.ps1": {
-      "sha256": "15f0a185c6e246fb5faa8df3dea2f2ffc5652595cdcbdf91707487e960eae372",
+      "sha256": "3c4ccef49ba58f348ae3ad53c9bdfdbaf3c50ebe3c02839904b9e4601ee3da02",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Enable.ps1": {
-      "sha256": "a4f6822928d4ec4cf14df51dd776df2e6efdea3ffe2aa6442470e7e0f5355d46",
+      "sha256": "6c4e2e248155f43f33055582fba44633571eae123eca7cf49465c104d8b3d016",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-FSMO.ps1": {
@@ -143,15 +159,15 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-ListProblems.ps1": {
-      "sha256": "e73d12b4e5257307651d14d3541ff26d20785df2bbfe35abbee2064a6a99d36f",
+      "sha256": "def0fb94c3d3cf7c4ac471a81a6154f78a7050e8a86b7a84a662570c7c9f51df",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Recycle.ps1": {
-      "sha256": "1effd40b3ed9be6e8d6dd806d2e5aeb8fec756a0a1ce0a7b751b7a55d10ba6df",
+      "sha256": "b0f0653f5996d2c0b95cf4b4d3b7eb621cfb1099e6acc3dc3f9f1389c523b51c",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Reset.ps1": {
-      "sha256": "7fdd4fbb3e4a4b77c7ff95c48de85b85765831a1e24ff50935c60c06e51dabd4",
+      "sha256": "c3a990103583d1916f087db30c3ab64157a6d39bbbd96cb2e198fb4be0b77b95",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Unlock.ps1": {
@@ -162,12 +178,28 @@
       "sha256": "5dce9ee8061f4c2acd7349411e09a7fe8a1c7e9b3563d5c64f3e75b09a281543",
       "mode": "0644"
     },
+    "src/CoreDCSuite/lib/functions/Get-CoreADAccountProtection.ps1": {
+      "sha256": "efdaaa154ae5891216675e4d672ac6355ccfbb84500a6c7fcec198bd9470b535",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Get-CoreADResetSettings.ps1": {
+      "sha256": "a585f2002bc6400492bb3f13d7274f721e64c6ad6ce6c0dbf01a2d6dec44e977",
+      "mode": "0644"
+    },
     "src/CoreDCSuite/lib/functions/Get-CoreDfsrHealth.ps1": {
-      "sha256": "5ea0e24538de0bb0d0b83b1da846e8eb62f4e75a5467dae53dfd2f86a99b068d",
+      "sha256": "78a2a0d6434ecfe7ef6e56273ca02bfdf569d79ebba7379ae40ae767140f98e7",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Invoke-CoreADAccountAction.ps1": {
+      "sha256": "550cdba32a2afe612a68bc3b5517ddbd5453e19c9c9c8fbe365cf4eaaf42e99c",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Invoke-SuiteNative.ps1": {
       "sha256": "b8553a0db07dcfbd5ed9338d31b65c1c078db923e5b52644fb01d963e3358dd2",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Register-CoreADAuditSource.ps1": {
+      "sha256": "55e0fe8b8c2e976733d6b78ce88cc720526081e9309d6b860b1fc5090157bdb4",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Set-ConfigDefault.ps1": {
@@ -187,19 +219,27 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Start-SuiteScript.ps1": {
-      "sha256": "dd8a5bd61487e3f82ce7a170367d5751ca85287f6c91b3372f8aefbd6bf3406d",
+      "sha256": "79738df2b6ac7e8d5a13f62db2c25e95f2fd86515fc2561d42fde3a5827aab08",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Test-CoreADPasswordMatch.ps1": {
+      "sha256": "d20d7f9992ad107981b89d2654f7b8a49f67c93209eb96d12110888782efe8f5",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Write-AtomicText.ps1": {
       "sha256": "9a71b7a194732636d49b78c83978f0836e286c6808df10fa1836c63e23264e9b",
       "mode": "0644"
     },
+    "src/CoreDCSuite/lib/functions/Write-CoreADAudit.ps1": {
+      "sha256": "11ee1c642e2d17e9264b3962074b912d9e400785b3caf83099d7fc4727e87726",
+      "mode": "0644"
+    },
     "src/CoreDCSuite/manuel/Check-Folder-Size.ps1": {
-      "sha256": "a4ca65d2285b4aff0a2d31be669ad171f986195be8c00f4df598928635c84543",
+      "sha256": "54580a5f4d46c4b6b428c0c0ba26db2785aae46ba31838b3c010d729090048da",
       "mode": "0644"
     },
     "src/CoreDCSuite/manuel/Install.ps1": {
-      "sha256": "6eb1f7a6da6dee8092ce51d9af1c6a9bf28acd321d07e273270cbcc774345f5a",
+      "sha256": "c60fd113aa213546b39a1c453687938746a48fa0213991dda0248297537d2619",
       "mode": "0644"
     },
     "src/CoreDCSuite/manuel/black-powershell.ps1": {
@@ -210,8 +250,16 @@
       "sha256": "c7d8a028bee5ec38c8a22e9d8c6e053778d4647da314022624afab867afd7de2",
       "mode": "0644"
     },
+    "tests/CoreDC.Tests.ps1": {
+      "sha256": "32ccadb645b77f6e013873ceb73e2c5623bfcdc7b0552396feeb8bcb9b02d7ff",
+      "mode": "0644"
+    },
     "tests/health_fixture.ps1": {
       "sha256": "0a4b512e52ffbe82e0e421448cbf2037436a6fd24d9a36a6be29af7d72a95243",
+      "mode": "0644"
+    },
+    "tests/pester/ADAccountActions.Tests.ps1": {
+      "sha256": "0b8cb086c6d3f895fa0e9e68eb42769920f8799c860b7f0c9b7c9527132d5a29",
       "mode": "0644"
     },
     "tests/test_core_suite.py": {
