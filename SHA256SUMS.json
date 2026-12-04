@@ -163,7 +163,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Reset.ps1": {
-      "sha256": "7fdd4fbb3e4a4b77c7ff95c48de85b85765831a1e24ff50935c60c06e51dabd4",
+      "sha256": "1c39d8ee631bb93eb876f54aa6311edeab7da32dc8205897e010b7dfa1b8493c",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Unlock.ps1": {
