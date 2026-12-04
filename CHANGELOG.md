@@ -1,6 +1,6 @@
 # Changelog
 
-## s0.1.10 – 2026-12-04 – Protect and audit AD account changes
+## 0.1.10 – 2026-12-04 – Protect and audit AD account changes
 
 Password resets, account disables and enables require confirmation and block
 privileged accounts by default. Resets require matching secure entries, offer
