@@ -31,6 +31,37 @@ workflow before running it. `Signing.Required` can additionally pin the publishe
 no execution-policy bypass is used. Private keys never belong in this repository.
 The standalone suite does not provide a second signing or notification service.
 
+## Password resets and account state
+
+The reset, disable and enable menu actions display the resolved AD account and
+require an explicit **j**. They block accounts with `adminCount=1` or
+direct or nested membership in Domain Admins, Enterprise Admins, Schema Admins,
+Administrators or Account Operators by default. The group check uses AD security
+group membership and requires a reachable global catalog. The built-in groups
+are recognized by SID on localized or renamed installations.
+
+In private `settings.json` (or `core_dc_config` with Ansible),
+`Reset.ProtectedGroups` overrides the default list. Keep the listed
+groups and append custom security group sAMAccountNames, distinguished names or
+SIDs to extend the protection. `Reset.BlockAdminCount` defaults to
+`true`. Missing settings in existing configurations use the defaults.
+For password resets, enter the new password twice. The prompt to require a password
+change at next sign-in defaults to yes (`Reset.ChangePasswordAtLogon`).
+For a locked account, the menu offers to unlock it after the reset.
+
+The native installer and Ansible deployment register the `CoreDCSuite`
+source in the local Windows **Application** log. Rerun the applicable installer
+or deployment on upgrade. Event 4100 records the actor, resolved target, UTC time,
+action and result. Passwords are excluded. The menu requires an audit entry before
+it changes the account and reports partial success when a reset succeeds but an
+optional follow-up fails.
+
+Run the domain-free tests with PowerShell and Pester 5.
+
+```sh
+pwsh -NoProfile -Command 'Import-Module Pester -MinimumVersion 5.0; if ((Invoke-Pester ./tests/pester -PassThru).Result -ne "Passed") { exit 1 }'
+```
+
 ## Allgm add-on and updates
 
 CoreDC is independent of the site profile and has its own source, version, SHA-256
