@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.1.8 – 2026-12-04 – Continuous integration
+
+CI tests the controller code on Ubuntu and Debian 12/13 and runs Pester and
+PSScriptAnalyzer on Windows. The suite launcher supports PowerShell WhatIf.
+Refresh the signed bundle before deploying changed PowerShell source files.
+
 ## s0.1.8 – 2026-11-30 – Link the DFS Replication pilot
 
 Make the pending DFSR reporting check visible from both README editions.

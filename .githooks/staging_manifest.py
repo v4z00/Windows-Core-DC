@@ -99,7 +99,7 @@ def addon_allowed(name):
     if path.as_posix() != name or path.is_absolute() or not path.parts:
         return False
     if name in {".gitignore", ".githooks/pre-commit", ".githooks/pre-push",
-                ".githooks/staging_manifest.py"}:
+                ".githooks/staging_manifest.py", ".github/workflows/ci.yml", ".ansible-lint"}:
         return True
     for part in path.parts:
         lower = part.casefold()

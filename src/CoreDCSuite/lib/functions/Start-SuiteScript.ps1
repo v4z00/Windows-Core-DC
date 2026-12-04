@@ -1,4 +1,5 @@
 ﻿function Start-SuiteScript {
+    [CmdletBinding(SupportsShouldProcess)]
     param([Parameter(Mandatory)][string]$Name, [string[]]$Arguments = @(), [switch]$Background)
     if ($Name -notmatch '^[A-Za-z0-9_.-]+\.ps1$') { throw 'Explicit suite entry point required.' }
     $path = Join-Path $SuiteRoot $Name
@@ -16,5 +17,7 @@
     $commandLine = @($values | ForEach-Object { ConvertTo-NativeArgument $_ }) -join ' '
     $options = @{ FilePath = $powershell; WorkingDirectory = $SuiteRoot; ArgumentList = $commandLine; ErrorAction = 'Stop' }
     if ($Background) { $options.WindowStyle = 'Hidden' }
-    Start-Process @options
+    if ($PSCmdlet.ShouldProcess($path, 'Start suite entry point')) {
+        Start-Process @options
+    }
 }

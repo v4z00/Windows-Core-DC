@@ -2,6 +2,8 @@
 
 # Windows Core DC
 
+[![CI (staging)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml?query=branch%3Astaging)
+
 An interactive administration console for Windows Server Core domain controllers.
 AD administration, service state and system diagnostics share one local menu.
 Environment values come from an external JSON configuration. No domain, host,

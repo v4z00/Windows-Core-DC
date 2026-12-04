@@ -2,16 +2,24 @@
   "schema": 1,
   "profile": "CoreDC",
   "files": {
+    ".ansible-lint": {
+      "sha256": "5929262cea2276c18d02b38a4db271f93dc771563e8bc526b7624cc161e0bc6b",
+      "mode": "0644"
+    },
     ".githooks/pre-commit": {
       "sha256": "6df3d04f2bf9bf2c05c113b8a9511630d8e769600d3872d39550bb67b963ba11",
       "mode": "0755"
     },
     ".githooks/pre-push": {
-      "sha256": "17607aecedbd3a52d62f0593a26826b113d7622c0473ff2febfd751ba7bb4e1c",
+      "sha256": "d3397448fb334fce6cc264a83d287d3043424cb03162cbd67cbd52a577ce635d",
       "mode": "0755"
     },
     ".githooks/staging_manifest.py": {
-      "sha256": "613b305ea18aaecdcbb10310803916e01796598328551baff749f34ecc5e199d",
+      "sha256": "4a089da25a8e8db36d85d11237ea6b16d5aacebea6492b5dfa85b739de474fde",
+      "mode": "0644"
+    },
+    ".github/workflows/ci.yml": {
+      "sha256": "489b76468de55c97937d3ebcbc952ae82d6f3abd6ff70c66ede3d80074c38cf8",
       "mode": "0644"
     },
     ".gitignore": {
@@ -19,7 +27,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "9b837f953b37e9696b6f9179dfa19fcbdaafb6388cb74237d2f0086c42a380dd",
+      "sha256": "5c890eda3733bd7d83008d1f9bc65f6518b74addb574c0c9b711878a3785744b",
       "mode": "0644"
     },
     "LICENSE": {
@@ -27,11 +35,15 @@
       "mode": "0644"
     },
     "README.de.md": {
-      "sha256": "4929a330d62af4bfb08db77607c9346a5cd928211a7722cd0977e1b4948013e0",
+      "sha256": "f30c764d3f04bebabba109a55a410c1c2de1b97099775fb4f68eacd237eba647",
       "mode": "0644"
     },
     "README.md": {
-      "sha256": "0f1fdbb3ff54b7b8b42f2e7b4e7805d26f2e2187b5673c1a21c1c27e8d7fb2fa",
+      "sha256": "a73e3d81642e0b13fabe7195f21b767a3570be43c50d8d34cd6260d0b7b1154d",
+      "mode": "0644"
+    },
+    "SECURITY.md": {
+      "sha256": "f3a4033d9074aa612e9818249b4612997fc75065999b1ccf7e45a3acde71d446",
       "mode": "0644"
     },
     "VERSION.txt": {
@@ -143,11 +155,11 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-ListProblems.ps1": {
-      "sha256": "e73d12b4e5257307651d14d3541ff26d20785df2bbfe35abbee2064a6a99d36f",
+      "sha256": "def0fb94c3d3cf7c4ac471a81a6154f78a7050e8a86b7a84a662570c7c9f51df",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Recycle.ps1": {
-      "sha256": "1effd40b3ed9be6e8d6dd806d2e5aeb8fec756a0a1ce0a7b751b7a55d10ba6df",
+      "sha256": "b0f0653f5996d2c0b95cf4b4d3b7eb621cfb1099e6acc3dc3f9f1389c523b51c",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Reset.ps1": {
@@ -163,7 +175,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Get-CoreDfsrHealth.ps1": {
-      "sha256": "5ea0e24538de0bb0d0b83b1da846e8eb62f4e75a5467dae53dfd2f86a99b068d",
+      "sha256": "78a2a0d6434ecfe7ef6e56273ca02bfdf569d79ebba7379ae40ae767140f98e7",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Invoke-SuiteNative.ps1": {
@@ -187,7 +199,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Start-SuiteScript.ps1": {
-      "sha256": "dd8a5bd61487e3f82ce7a170367d5751ca85287f6c91b3372f8aefbd6bf3406d",
+      "sha256": "79738df2b6ac7e8d5a13f62db2c25e95f2fd86515fc2561d42fde3a5827aab08",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Write-AtomicText.ps1": {
@@ -195,7 +207,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/manuel/Check-Folder-Size.ps1": {
-      "sha256": "a4ca65d2285b4aff0a2d31be669ad171f986195be8c00f4df598928635c84543",
+      "sha256": "54580a5f4d46c4b6b428c0c0ba26db2785aae46ba31838b3c010d729090048da",
       "mode": "0644"
     },
     "src/CoreDCSuite/manuel/Install.ps1": {
@@ -208,6 +220,10 @@
     },
     "src/CoreDCSuite/manuel/set-autostart.ps1": {
       "sha256": "c7d8a028bee5ec38c8a22e9d8c6e053778d4647da314022624afab867afd7de2",
+      "mode": "0644"
+    },
+    "tests/CoreDC.Tests.ps1": {
+      "sha256": "32ccadb645b77f6e013873ceb73e2c5623bfcdc7b0552396feeb8bcb9b02d7ff",
       "mode": "0644"
     },
     "tests/health_fixture.ps1": {

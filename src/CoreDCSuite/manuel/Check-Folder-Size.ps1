@@ -15,7 +15,9 @@ $Results = foreach ($Folder in $Folders) {
             Name = $Folder.FullName
             SizeMB = [math]::Round($Size / 1MB, 2)
         }
-    } catch {}
+    } catch {
+        Write-Verbose 'A subdirectory could not be measured.'
+    }
 }
 
 # Ausgabe der Top 20
