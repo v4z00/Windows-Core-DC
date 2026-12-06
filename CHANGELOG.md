@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.11 – 2026-12-06
+
+Document signed releases and validate repository lint and formatting in CI.
+
+Dokumentiert signierte Releases und prüft Ruff-Regeln und Formatierung in CI.
+
 ## 2026-12-06 – Documentation / Dokumentation
 
 The installation documentation uses signed releases and explicitly selects staging for development.
