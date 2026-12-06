@@ -165,6 +165,8 @@ def addon_allowed(name):
         ".githooks/pre-commit",
         ".githooks/pre-push",
         ".githooks/staging_manifest.py",
+        ".github/CODEOWNERS",
+        ".github/dependabot.yml",
         ".github/workflows/ci.yml",
         ".ansible-lint",
     }:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 – CI and dependencies / CI und Abhängigkeiten
+
+CI checks repository Ruff settings and formatting. Weekly grouped dependency updates target staging.
+
+CI prüft die Ruff-Regeln des Repositories und die Formatierung. Wöchentlich gruppierte Abhängigkeitsupdates zielen auf staging.
+
 ## 0.1.10 – 2026-12-04 – Protect and audit AD account changes
 
 Password resets, account disables and enables require confirmation and block
