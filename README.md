@@ -2,7 +2,9 @@
 
 # Windows Core DC
 
-[![CI (staging)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml?query=branch%3Astaging)
+[![CI](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml/badge.svg)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml)
+
+Use the signed releases for deployments. Select `staging` explicitly when testing development changes.
 
 An interactive administration console for Windows Server Core domain controllers.
 AD administration, service state and system diagnostics share one local menu.

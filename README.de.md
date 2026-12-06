@@ -2,7 +2,9 @@
 
 # Windows Core DC
 
-[![CI (staging)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml?query=branch%3Astaging)
+[![CI](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml/badge.svg)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml)
+
+Für Deployments die signierten Releases verwenden. Für Entwicklungstests `staging` ausdrücklich auswählen.
 
 Eigenständige lokale Administrationskonsole für Windows Server Core und zusätzlich
 ein unabhängig aktualisierbares Allgm-Add-on. AD-Menüs, Dienste und Health-Abfragen

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 – Documentation / Dokumentation
+
+The installation documentation uses signed releases and explicitly selects staging for development.
+
+Die Installationsdokumentation verweist auf signierte Releases. Entwicklungstests wählen staging ausdrücklich aus.
+
 ## 2026-12-06 – CI and dependencies / CI und Abhängigkeiten
 
 CI checks repository Ruff settings and formatting. Weekly grouped dependency updates target staging.

@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "630726dd9de7b395495c6c576235e24172bb8f38e5688f80233cc15cdbfbe64f",
+      "sha256": "c29abe9a3124142690d6b5f8ee21c2b920baae222ca5d1d63a84ef51ad446cc4",
       "mode": "0644"
     },
     "LICENSE": {
@@ -43,11 +43,11 @@
       "mode": "0644"
     },
     "README.de.md": {
-      "sha256": "edc13656e8d0bddd4538fe831f5592f8b77d9f5480a7fd80c43cd41f6d1486e0",
+      "sha256": "f19416bc06c7e2295389b0eeabe44153b59e825090fe057656cca22f5eb29801",
       "mode": "0644"
     },
     "README.md": {
-      "sha256": "5ff66f16d43ac2bc880168ca22d8dd59528565cdc3ff851d8541dce56ca4e084",
+      "sha256": "440622eea76e491b68dfdb72178ee29ddbc34faa3ec4c3b6eff71523f04926c2",
       "mode": "0644"
     },
     "SECURITY.md": {
