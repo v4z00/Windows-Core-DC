@@ -15,7 +15,7 @@
       "mode": "0755"
     },
     ".githooks/staging_manifest.py": {
-      "sha256": "4a089da25a8e8db36d85d11237ea6b16d5aacebea6492b5dfa85b739de474fde",
+      "sha256": "e4382a12c98066dbdec9b499749da0a4933212be2fa2532571c7981a7b37bbb6",
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
@@ -84,6 +84,10 @@
     },
     "roles/core_dc_suite/tasks/main.yml": {
       "sha256": "7abe19d6ef928e7d3819cf50027933d041e5890886c70ffbd80dfaebaaf15d1f",
+      "mode": "0644"
+    },
+    "ruff.toml": {
+      "sha256": "238254988676840e345ed1374abea15f7ae4c577baa0c8786bfa327ca0971be5",
       "mode": "0644"
     },
     "src/CoreDCSuite/AD-Mgmt.ps1": {
@@ -263,11 +267,11 @@
       "mode": "0644"
     },
     "tests/test_core_suite.py": {
-      "sha256": "951550f4554a72afce5366e6ee58c47e4541501d7a3e24ef08a7832c34736734",
+      "sha256": "6f8081622b70cf69ab37502489c8fa5ac1cc79965bed629157c17801a1a985e7",
       "mode": "0644"
     },
     "tests/test_role_context.py": {
-      "sha256": "c865ddc0ff454a9fb1c6d019540f83e01c527264bfd27a20c67ce5835c9dc2f1",
+      "sha256": "76324b67321f08003ef20cfbaa4c155308fc6dc4b16afb78557ffb0e9924c77f",
       "mode": "0644"
     }
   }

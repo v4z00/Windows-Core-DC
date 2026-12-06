@@ -13,19 +13,70 @@ import sys
 import tempfile
 
 MANIFEST = "SHA256SUMS.json"
-CODE_DIRS = {"bin", "config", "descriptions", "lib", "playbooks", "roles",
-             "scripts", "templates", "tools", "update_check"}
-CODE_FILES = {"configure_server_BASE.sh", "controller-base.json", "requirements-controller.txt",
-              "requirements.yml", "requirements-extra.yml", "VERSION.txt",
-              "controller-overlay.json", "controller-addons-v1.json", "install-controller", "install.sh"}
-REPO_FILES = CODE_FILES | {".gitignore", "LICENSE", "README.md", "README.de.md",
-                            "ARCHITECTURE.md", "ARCHITECTURE.de.md", "EXTENDING.md",
-                            "EXTENDING.de.md", MANIFEST}
-BLOCKED = {"inventory", "inventories", "host_vars", "group_vars", "ansible.cfg",
-           "inventory_config.yml", "inventory.yml", "settings.yml", "secrets.yml",
-           "host_credentials.yml", "credentials.yml", ".env", "_local", "docs", "reports",
-           "regeln.txt", "agents.md", "claude.md", "gemini.md", "logs", "state", "99_readme",
-           "artifacts", "script-config", "script-configs", "collections", "versions.txt"}
+CODE_DIRS = {
+    "bin",
+    "config",
+    "descriptions",
+    "lib",
+    "playbooks",
+    "roles",
+    "scripts",
+    "templates",
+    "tools",
+    "update_check",
+}
+CODE_FILES = {
+    "configure_server_BASE.sh",
+    "controller-base.json",
+    "requirements-controller.txt",
+    "requirements.yml",
+    "requirements-extra.yml",
+    "VERSION.txt",
+    "controller-overlay.json",
+    "controller-addons-v1.json",
+    "install-controller",
+    "install.sh",
+}
+REPO_FILES = CODE_FILES | {
+    ".gitignore",
+    "LICENSE",
+    "README.md",
+    "README.de.md",
+    "ARCHITECTURE.md",
+    "ARCHITECTURE.de.md",
+    "EXTENDING.md",
+    "EXTENDING.de.md",
+    MANIFEST,
+}
+BLOCKED = {
+    "inventory",
+    "inventories",
+    "host_vars",
+    "group_vars",
+    "ansible.cfg",
+    "inventory_config.yml",
+    "inventory.yml",
+    "settings.yml",
+    "secrets.yml",
+    "host_credentials.yml",
+    "credentials.yml",
+    ".env",
+    "_local",
+    "docs",
+    "reports",
+    "regeln.txt",
+    "agents.md",
+    "claude.md",
+    "gemini.md",
+    "logs",
+    "state",
+    "99_readme",
+    "artifacts",
+    "script-config",
+    "script-configs",
+    "collections",
+    "versions.txt",
+}
 PART = re.compile(r"[A-Za-z0-9_.+-]+\Z")
 MAX_FILE = 32 * 1024 * 1024
 
@@ -48,13 +99,18 @@ def load(path):
 
 
 def public_library(name):
-    return re.fullmatch(
-        r"artifacts/script-library/(?:lib/(?:load\.sh|common/[a-z][a-z0-9_]*\.sh|data/(?:mail-translations\.json|job-schema\.sql)|python/(?:job_store|job_notify|job_expectations|job_report|job_security)\.py)|bin/(?:script-jobs|job-status))",
-        name,
-    ) is not None or re.fullmatch(
-        r"artifacts/script-library/windows/(?:lib/ScriptLibrary\.psm1|lib/functions/[A-Za-z][A-Za-z0-9-]*\.ps1|bin/(?:script-jobs|job-status)\.ps1)",
-        name,
-    ) is not None
+    return (
+        re.fullmatch(
+            r"artifacts/script-library/(?:lib/(?:load\.sh|common/[a-z][a-z0-9_]*\.sh|data/(?:mail-translations\.json|job-schema\.sql)|python/(?:job_store|job_notify|job_expectations|job_report|job_security)\.py)|bin/(?:script-jobs|job-status))",
+            name,
+        )
+        is not None
+        or re.fullmatch(
+            r"artifacts/script-library/windows/(?:lib/ScriptLibrary\.psm1|lib/functions/[A-Za-z][A-Za-z0-9-]*\.ps1|bin/(?:script-jobs|job-status)\.ps1)",
+            name,
+        )
+        is not None
+    )
 
 
 def ship(name):
@@ -74,23 +130,29 @@ def allowed(name):
     if ps[0] == ".githooks":
         return len(ps) == 2 and ps[1] in {"pre-commit", "pre-push", "staging_manifest.py"}
     if ps[0] == "examples":
-        return (len(ps) >= 3 and not any(x.startswith(".") for x in ps)
-                and (path.name.endswith(".example") or ".example." in path.name))
+        return (
+            len(ps) >= 3
+            and not any(x.startswith(".") for x in ps)
+            and (path.name.endswith(".example") or ".example." in path.name)
+        )
     if not ship(name):
         return False
     for i, part in enumerate(ps):
         pf = part.lower()
-        if (pf in BLOCKED or pf.endswith(("-hostvars.yml", "-hostvars.yaml")) or pf.startswith(".env") or pf.endswith(
-                (".pem", ".key", ".token", ".p12", ".pfx", ".keytab", ".kdbx", ".bak", ".pyc", ".log"))):
+        if (
+            pf in BLOCKED
+            or pf.endswith(("-hostvars.yml", "-hostvars.yaml"))
+            or pf.startswith(".env")
+            or pf.endswith((".pem", ".key", ".token", ".p12", ".pfx", ".keytab", ".kdbx", ".bak", ".pyc", ".log"))
+        ):
             return False
-        if part.startswith(".") and not (i == 2 and part == ".versions"
-                                         and ps[:2] == ("bin", "control.d")):
+        if part.startswith(".") and not (i == 2 and part == ".versions" and ps[:2] == ("bin", "control.d")):
             return False
     return True
 
 
 def git(root, *args):
-    return subprocess.check_output(["git", "-C", str(root), *args])
+    return subprocess.check_output(["/usr/bin/git", "-C", str(root), *args])  # noqa: S603 - Fixed Git executable and argument vector.
 
 
 def addon_allowed(name):
@@ -98,24 +160,44 @@ def addon_allowed(name):
     path = PurePosixPath(name)
     if path.as_posix() != name or path.is_absolute() or not path.parts:
         return False
-    if name in {".gitignore", ".githooks/pre-commit", ".githooks/pre-push",
-                ".githooks/staging_manifest.py", ".github/workflows/ci.yml", ".ansible-lint"}:
+    if name in {
+        ".gitignore",
+        ".githooks/pre-commit",
+        ".githooks/pre-push",
+        ".githooks/staging_manifest.py",
+        ".github/workflows/ci.yml",
+        ".ansible-lint",
+    }:
         return True
     for part in path.parts:
         lower = part.casefold()
-        if (not PART.fullmatch(part) or part.startswith(".") or lower in BLOCKED
-                or lower.endswith(("-hostvars.yml", "-hostvars.yaml", ".pem", ".key",
-                                   ".token", ".p12", ".pfx", ".keytab", ".kdbx",
-                                   ".bak", ".pyc", ".log"))):
+        if (
+            not PART.fullmatch(part)
+            or part.startswith(".")
+            or lower in BLOCKED
+            or lower.endswith(
+                (
+                    "-hostvars.yml",
+                    "-hostvars.yaml",
+                    ".pem",
+                    ".key",
+                    ".token",
+                    ".p12",
+                    ".pfx",
+                    ".keytab",
+                    ".kdbx",
+                    ".bak",
+                    ".pyc",
+                    ".log",
+                )
+            )
+        ):
             return False
     return True
 
 
 def repo_tree(root, ref, path_policy=allowed):
-    if ref == ":index":
-        entries = git(root, "ls-files", "--stage", "-z")
-    else:
-        entries = git(root, "ls-tree", "-r", "-z", ref)
+    entries = git(root, "ls-files", "--stage", "-z") if ref == ":index" else git(root, "ls-tree", "-r", "-z", ref)
     output = {}
     for record in entries.split(b"\0"):
         if not record:
@@ -148,8 +230,9 @@ def digest_objects(root, tree):
         raise ValueError("Keine verwalteten Dateien")
     hashes = {}
     # Stream one object at a time, including blobs larger than the pipe buffer.
-    with subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"],
-                          stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+    with subprocess.Popen(  # noqa: S603 - Fixed Git executable and argument vector.
+        ["/usr/bin/git", "-C", str(root), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE
+    ) as proc:
         try:
             for oid in ids:
                 proc.stdin.write(oid.encode("ascii") + b"\n")
@@ -166,8 +249,10 @@ def digest_objects(root, tree):
             proc.stdout.close()
         if proc.wait():
             raise ValueError("Git konnte die Dateien nicht lesen")
-    return {name: {"sha256": hashes[oid], "mode": "0755" if mode == "100755" else "0644"}
-            for name, (mode, oid) in sorted(tree.items())}
+    return {
+        name: {"sha256": hashes[oid], "mode": "0755" if mode == "100755" else "0644"}
+        for name, (mode, oid) in sorted(tree.items())
+    }
 
 
 def create(root, profile, ref):
