@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "5cd6222ba378c4ca2335f38e831b70258468b8feb07d4eaf614d8be5ac071c6a",
+      "sha256": "3342d749b15d247ca6094c776e66d993fd49f2a38878eecbe97ab0b29fd48bb1",
       "mode": "0644"
     },
     ".gitignore": {
@@ -235,7 +235,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Get-CoreTaskRegistration.ps1": {
-      "sha256": "806147be38c50dba3f6e1a798a69aa28e7c4b509b7fa2fcd0d0e32ba7f4c47f9",
+      "sha256": "529762fbbbf4eddcc6f9766bbccfbb91de3dc2e45fdde3c30f763f0ee54830df",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Initialize-CoreProtectedDirectory.ps1": {
@@ -307,7 +307,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Write-CoreADAudit.ps1": {
-      "sha256": "11ee1c642e2d17e9264b3962074b912d9e400785b3caf83099d7fc4727e87726",
+      "sha256": "5e9b1d99c79b715537bbc860d6dba342ba2c1eb919eb7d19acf422b4d69ff99a",
       "mode": "0644"
     },
     "src/CoreDCSuite/manuel/Check-Folder-Size.ps1": {

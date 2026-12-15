@@ -8,10 +8,16 @@
         [Environment]::UserName
     }
 
+    $target = $null
+    $distinguishedName = $null
+    if ($null -ne $User) {
+        $target = $User.SamAccountName
+        $distinguishedName = $User.DistinguishedName
+    }
     $message = [ordered]@{
         Actor = $actor
-        Target = if ($null -ne $User) { $User.SamAccountName }
-        DistinguishedName = if ($null -ne $User) { $User.DistinguishedName }
+        Target = $target
+        DistinguishedName = $distinguishedName
         TimestampUtc = [DateTime]::UtcNow.ToString('o')
         Action = $Action
         Result = $Result

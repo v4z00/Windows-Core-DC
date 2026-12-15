@@ -14,8 +14,10 @@ function Get-CoreTaskRegistration {
     # OWNER_SECURITY_INFORMATION = 1. This is the owner of the registered task
     # object, independent of its author, principal and description.
     $descriptor = New-Object Security.AccessControl.RawSecurityDescriptor([string]$task.GetSecurityDescriptor(1))
+    $ownerSid = $null
+    if ($descriptor.Owner) { $ownerSid = $descriptor.Owner.Value }
     [pscustomobject]@{
-        OwnerSid = if ($descriptor.Owner) { $descriptor.Owner.Value }
+        OwnerSid = $ownerSid
         Description = [string]$task.Definition.RegistrationInfo.Description
     }
 }

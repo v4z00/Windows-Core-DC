@@ -107,6 +107,20 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      - name: Parse suite with Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'Windows PowerShell 5.1 required' }
+          $sources = @(Get-ChildItem -LiteralPath src -Recurse -File |
+            Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' })
+          if (!$sources.Count) { throw 'No PowerShell sources found' }
+          foreach ($source in $sources) {
+            $tokens = $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile(
+              $source.FullName, [ref]$tokens, [ref]$errors)
+            if ($errors.Count) { throw "$($source.Name): $($errors | Out-String)" }
+          }
       - name: Install PowerShell modules
         run: |
           Install-PSResource -Name Pester -Version 5.7.1 -Scope CurrentUser -Repository PSGallery -TrustRepository
