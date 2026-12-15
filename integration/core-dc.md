@@ -16,6 +16,13 @@ password. `core_dc_autostart` disables it. Existing unrelated tasks/HKCU entries
 An existing manual HKCU installation must be reviewed before enabling a second
 starter. The suite is not launched by deployment itself.
 
+Before every update or deletion of its two tasks, the role reads the owner SID from
+the registered task's security descriptor. Only LocalSystem (`S-1-5-18`) and builtin
+Administrators (`S-1-5-32-544`) are accepted. An unreadable owner stops the play.
+`core_dc_adopt_existing_task` accepts a task without the `[CoreDC]` marker for an
+update only. Review and remove a task with an untrusted owner manually. The check and
+the change are separate WinRM calls, so it does not lock the task in between.
+
 Set `core_dc_health_schedule_enabled` to run Health every hour in the background
 as LocalSystem. Use `core_dc_health_start_boundary` and `core_dc_health_interval_minutes`
 to choose the host-local schedule. Each check and the exit code are written to

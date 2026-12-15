@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "35171e0abd77007aaa5c37682c0603bb5bd548411645735edb717815a9c7b526",
+      "sha256": "aaed179695be3e984fc4e22135f29bf93d299259e86b6f7b9ece68e1fb31ceca",
       "mode": "0644"
     },
     "LICENSE": {
@@ -43,11 +43,11 @@
       "mode": "0644"
     },
     "README.de.md": {
-      "sha256": "f19416bc06c7e2295389b0eeabe44153b59e825090fe057656cca22f5eb29801",
+      "sha256": "a6a50a0a516bbddf618a2e58d888bc7fe00a3215b8423d4546a15ee9fded975f",
       "mode": "0644"
     },
     "README.md": {
-      "sha256": "440622eea76e491b68dfdb72178ee29ddbc34faa3ec4c3b6eff71523f04926c2",
+      "sha256": "712e3bcb6d513838f0de0288460107a2680e4dd5974862fcf33f178df3c36050",
       "mode": "0644"
     },
     "SECURITY.md": {
@@ -75,7 +75,7 @@
       "mode": "0644"
     },
     "integration/core-dc.md": {
-      "sha256": "645f8c37a42fb32929e1d19ee93cb3fc11587ac09890fdc81618ccfcf1070381",
+      "sha256": "b54c24c5ddee6e06a7db7baf1ce6683087384bf40260156ca92ec7336748c47f",
       "mode": "0644"
     },
     "integration/core-dc.sh": {
@@ -87,11 +87,15 @@
       "mode": "0644"
     },
     "roles/core_dc_suite/tasks/health_schedule.yml": {
-      "sha256": "6a5da2e3acdb714189cf26a72107b33b3bfc7499365418005e0c98a7309c313b",
+      "sha256": "dbfbdd14ce4234a3dc5fff94ba06bb4c7915b9737a41007f32d6f3ff6f0b81c7",
       "mode": "0644"
     },
     "roles/core_dc_suite/tasks/main.yml": {
-      "sha256": "7abe19d6ef928e7d3819cf50027933d041e5890886c70ffbd80dfaebaaf15d1f",
+      "sha256": "26c988580db82707c65be93af51a1d03e283b7e1a03c8e4a7f118bdb52758844",
+      "mode": "0644"
+    },
+    "roles/core_dc_suite/tasks/verify_task_ownership.yml": {
+      "sha256": "36391c19c2499155515cb621943d95ece45e40084ebf7d0e6bcbfced869c7798",
       "mode": "0644"
     },
     "ruff.toml": {
@@ -103,7 +107,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Health.ps1": {
-      "sha256": "d52611ccb0c3677e09f63095768984f0c58f3a3119714c685736291e71f092f5",
+      "sha256": "774f5afe07bc5df4e867665b49f389c4f7d924d4be8c203f6acb4f6944206f78",
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Shell.ps1": {
@@ -115,7 +119,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/Sys-Clean.ps1": {
-      "sha256": "eba8997971f7db957321fdd97a21e722fd94932cd91b140e394758d1e81b571a",
+      "sha256": "06e256a827d7bcb78fc6b1c85efa3b403887a9b6fa58f6e2d364d8a7bd686b8e",
       "mode": "0644"
     },
     "src/CoreDCSuite/Sys-IP.ps1": {
@@ -138,6 +142,30 @@
       "sha256": "4b85b2caa25a025a60bfc8adbf1aef4cd1a1ce7e37c6b59c3f2fa0a24a02c870",
       "mode": "0644"
     },
+    "src/CoreDCSuite/lib/functions/Add-CoreProtectedDirectory.ps1": {
+      "sha256": "ac5ff806268a4392c9323cde0873e0eb3e1d8be5b4097f415f055d1af4e9af06",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Assert-CoreNoReparsePoint.ps1": {
+      "sha256": "09bd6a2a2d87f0d904580d4638c697453e86ce5273a22db52853b44399ce1d86",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Assert-CorePathSecurity.ps1": {
+      "sha256": "993a7e8f6151c4595a9192894251b0d7313737e377dcb13a54426ecad588d444",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Assert-CoreSafePath.ps1": {
+      "sha256": "980c2f9a4a0c8a653d9b4e6c75b333444c7455229e792b0f23eb9d5a5554cd49",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Assert-CoreSafeTree.ps1": {
+      "sha256": "13d640d7623585b4b22f37acf32f9547c8cd00d0d8f8e722cd10034e261dcf96",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Assert-CoreTaskOwnership.ps1": {
+      "sha256": "2669381a4ac4f0d9f6654a853be8524b01629fb0a46e351265a649882aa3610b",
+      "mode": "0644"
+    },
     "src/CoreDCSuite/lib/functions/Complete-CoreADPasswordReset.ps1": {
       "sha256": "49c9ed70be0717bf3548a36d08416e6f8a1174d50917ad29c1f199fced3ab1b9",
       "mode": "0644"
@@ -147,7 +175,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-BitLocker.ps1": {
-      "sha256": "ac9af19f624161ed7b3e3a7a4496adde3dd9ea8c2fd0751cba3330c56f3be014",
+      "sha256": "bafe197a65be9d3d2ee840f9df64b47f820a6ec57464c5b18c727b47628038df",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Disable.ps1": {
@@ -163,7 +191,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-LAPS.ps1": {
-      "sha256": "3c0c81f460e7120ae98a87390b7feb21a70ddf3b12220f8b0a82756b9fe612de",
+      "sha256": "2ae28ec55d072eabfcbe0401a72664561b4ba8afb98f3b9171c7279e926a265d",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-ListAdmins.ps1": {
@@ -183,7 +211,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Do-Unlock.ps1": {
-      "sha256": "dccdf438b56bf01380da73c886717c530cd45c8023423dd5ba7e1e399138c708",
+      "sha256": "8e309efcc93cb4e247e9d9a83c6165cfcb4e1075426b15ee732da32544eccccc",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Get-CleanupFiles.ps1": {
@@ -202,20 +230,52 @@
       "sha256": "78a2a0d6434ecfe7ef6e56273ca02bfdf569d79ebba7379ae40ae767140f98e7",
       "mode": "0644"
     },
+    "src/CoreDCSuite/lib/functions/Get-CorePathSecurity.ps1": {
+      "sha256": "6acb64cc6abac23f255a563da5a2993bb688386322c24109eabb4a1bacdbb1db",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Get-CoreTaskRegistration.ps1": {
+      "sha256": "806147be38c50dba3f6e1a798a69aa28e7c4b509b7fa2fcd0d0e32ba7f4c47f9",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Initialize-CoreProtectedDirectory.ps1": {
+      "sha256": "226130337a32cddedbc3b8123a16d11b98d11e9e47983f1aca2cd6c2b5b065ec",
+      "mode": "0644"
+    },
     "src/CoreDCSuite/lib/functions/Invoke-CoreADAccountAction.ps1": {
-      "sha256": "550cdba32a2afe612a68bc3b5517ddbd5453e19c9c9c8fbe365cf4eaaf42e99c",
+      "sha256": "a3c44aa4b6ac9a8ac402ad7ad88f88a4b992837d201dc8c523b17322b5544e59",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Invoke-CoreADSecretRead.ps1": {
+      "sha256": "987828f76ea394300d560379614c3541397bc4171e38fa36746db5e1fd5491fb",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Invoke-CoreCleanup.ps1": {
+      "sha256": "e6aaafc542ca766b156f1d03de9fffb2d54bc864bd343e530df5c9b412415596",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Invoke-SuiteNative.ps1": {
       "sha256": "b8553a0db07dcfbd5ed9338d31b65c1c078db923e5b52644fb01d963e3358dd2",
       "mode": "0644"
     },
+    "src/CoreDCSuite/lib/functions/Protect-CoreFileOwner.ps1": {
+      "sha256": "74d40e3f6b6bb36b9876514b001ec98e999adffae5db4c84f05d9df9a94476e2",
+      "mode": "0644"
+    },
     "src/CoreDCSuite/lib/functions/Register-CoreADAuditSource.ps1": {
       "sha256": "55e0fe8b8c2e976733d6b78ce88cc720526081e9309d6b860b1fc5090157bdb4",
       "mode": "0644"
     },
+    "src/CoreDCSuite/lib/functions/Select-CoreBitLockerRecovery.ps1": {
+      "sha256": "7be5b4ff7ea00793b0371251b10e1b7b2d60817501781d7b09ec91f3cfdd17d1",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Select-CoreCleanupAction.ps1": {
+      "sha256": "542e28690adfebd42eaefa95a8d6983459d95ec022441f380187a89f7e6f1c36",
+      "mode": "0644"
+    },
     "src/CoreDCSuite/lib/functions/Set-ConfigDefault.ps1": {
-      "sha256": "5c18f94c6b3b605947fc5a2512cd7f87aa5ef37e8e01749ee40cb7a40b958a96",
+      "sha256": "a0fedb45182d42cc22fe02e5db8e7017c5d0ed51bd51898e414e9335414a10f1",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Show-CoreHealthDetails.ps1": {
@@ -238,6 +298,10 @@
       "sha256": "d20d7f9992ad107981b89d2654f7b8a49f67c93209eb96d12110888782efe8f5",
       "mode": "0644"
     },
+    "src/CoreDCSuite/lib/functions/Test-CoreCleanupCandidate.ps1": {
+      "sha256": "8ca2926c8c46d9e2b41c0c64e260f378512691c8eb9c47826377e6863e8867b9",
+      "mode": "0644"
+    },
     "src/CoreDCSuite/lib/functions/Write-AtomicText.ps1": {
       "sha256": "9a71b7a194732636d49b78c83978f0836e286c6808df10fa1836c63e23264e9b",
       "mode": "0644"
@@ -251,7 +315,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/manuel/Install.ps1": {
-      "sha256": "c60fd113aa213546b39a1c453687938746a48fa0213991dda0248297537d2619",
+      "sha256": "06df0b58ea3217f489bad6e2f3767b80d10a76a6b172f77c204af242f67fe617",
       "mode": "0644"
     },
     "src/CoreDCSuite/manuel/black-powershell.ps1": {
@@ -271,11 +335,23 @@
       "mode": "0644"
     },
     "tests/pester/ADAccountActions.Tests.ps1": {
-      "sha256": "0b8cb086c6d3f895fa0e9e68eb42769920f8799c860b7f0c9b7c9527132d5a29",
+      "sha256": "788a2ef6f4cba81157524172f50553a8ef38d40f638068c289f7541e01a1ca67",
+      "mode": "0644"
+    },
+    "tests/pester/Ownership.Tests.ps1": {
+      "sha256": "7b6ea55662e6a2ba42309efb4cf4c4bd10933c42a1b900ba6afb49884543efe8",
+      "mode": "0644"
+    },
+    "tests/pester/SecretAndCleanup.Tests.ps1": {
+      "sha256": "13e09d1666490d524c1e03505fd1802f18abe530c959b000256a86a79759035e",
       "mode": "0644"
     },
     "tests/test_core_suite.py": {
       "sha256": "6f8081622b70cf69ab37502489c8fa5ac1cc79965bed629157c17801a1a985e7",
+      "mode": "0644"
+    },
+    "tests/test_hardening_structure.py": {
+      "sha256": "e2c6911c60cea3ec800789085eae003cc134165147468efc48f7ea99ff758603",
       "mode": "0644"
     },
     "tests/test_role_context.py": {

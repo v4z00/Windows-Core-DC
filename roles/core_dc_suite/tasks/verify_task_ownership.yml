@@ -1,0 +1,15 @@
+---
+- name: Verify the owner SID and marker of the registered task
+  ansible.windows.win_powershell:
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param([string]$Name,[string]$Path,[bool]$Adopt)
+      $ErrorActionPreference = 'Stop'
+      {{ lookup('ansible.builtin.file', core_dc_resolved_source_root ~ '/lib/functions/Get-CoreTaskRegistration.ps1') }}
+      {{ lookup('ansible.builtin.file', core_dc_resolved_source_root ~ '/lib/functions/Assert-CoreTaskOwnership.ps1') }}
+      Assert-CoreTaskOwnership -Name $Name -Path $Path -Adopt:$Adopt
+      $Ansible.Changed = $false
+    parameters:
+      Name: "{{ core_dc_guard_task_name }}"
+      Path: "{{ core_dc_task_path }}"
+      Adopt: "{{ core_dc_guard_adopt }}"

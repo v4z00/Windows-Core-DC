@@ -20,7 +20,7 @@ BeforeAll {
         throw 'Unmocked Get-ADAccountAuthorizationGroup'
     }
     function Search-ADAccount {
-        [CmdletBinding()] param([switch]$UsersOnly, [switch]$AccountDisabled)
+        [CmdletBinding()] param([switch]$UsersOnly, [switch]$AccountDisabled, [switch]$LockedOut, [string]$Server)
         throw 'Unmocked Search-ADAccount'
     }
     function Set-ADAccountPassword {
@@ -91,8 +91,8 @@ Describe 'Interactive AD account changes' {
         Mock Write-EventLog { $script:events.Add($Message) }
         Mock Read-Host {
             switch -Wildcard ($Prompt) {
-                '*Username*' { 'lookup-value' }
-                '*wirklich*' { $script:confirmation }
+                '*Username*' { 'lookup-value'; break }
+                '*wirklich*' { $script:confirmation; break }
                 '*wiederholen' { ConvertTo-SecureString $script:secondPassword -AsPlainText -Force }
                 '*Neues Passwort' { ConvertTo-SecureString $script:firstPassword -AsPlainText -Force }
                 '*Anmeldung*' { '' }
@@ -284,5 +284,37 @@ Describe 'Interactive AD account changes' {
         & "Do-$Action"
         Should -Invoke "$Action-ADAccount" -Times 0 -Exactly
         ($script:events[0] | ConvertFrom-Json).Result | Should -Be $Result
+    }
+
+    It 'unlocks exactly the confirmed account on the searched DC and audits it' {
+        $script:target.LockedOut = $true
+        Do-Unlock
+        Should -Invoke Search-ADAccount -ParameterFilter { $LockedOut -and $Server -eq 'dc.example.test' } -Times 1 -Exactly
+        Should -Invoke Unlock-ADAccount -Times 1 -Exactly
+        Should -Invoke Unlock-ADAccount -ParameterFilter {
+            $Identity -eq $script:target.DistinguishedName -and $Server -eq 'dc.example.test'
+        } -Times 1 -Exactly
+        $script:events.Count | Should -Be 2
+        ($script:events[0] | ConvertFrom-Json).Result | Should -Be 'Confirmed'
+        ($script:events[1] | ConvertFrom-Json).Action | Should -Be 'Unlock'
+        ($script:events[1] | ConvertFrom-Json).Result | Should -Be 'Succeeded'
+    }
+
+    It 'does not unlock when <Case>' -ForEach @(
+        @{ Case = 'the confirmation is declined'; Locked = $true; Answer = 'N'; Result = 'Cancelled' }
+        @{ Case = 'the selected account is not locked'; Locked = $false; Answer = 'j'; Result = 'NotLocked' }
+    ) {
+        $script:target.LockedOut = $Locked
+        $script:confirmation = $Answer
+        Do-Unlock
+        Should -Invoke Unlock-ADAccount -Times 0 -Exactly
+        ($script:events[0] | ConvertFrom-Json).Result | Should -Be $Result
+    }
+
+    It 'does not unlock when the audit write fails' {
+        $script:target.LockedOut = $true
+        Mock Write-EventLog { throw 'Application log unavailable' }
+        Do-Unlock
+        Should -Invoke Unlock-ADAccount -Times 0 -Exactly
     }
 }

@@ -25,25 +25,18 @@
   ansible.builtin.set_fact:
     core_dc_resolved_source_root: "{{ core_dc_source_root }}"
 - name: Preserve a pre-existing task that belongs to another installation
-  ansible.windows.win_powershell:
-    script: |
-      [CmdletBinding(SupportsShouldProcess)]
-      param([string]$Name,[string]$Path,[bool]$Adopt)
-      $ErrorActionPreference='Stop'
-      $Path = '\' + $Path.Trim('\')
-      if ($Path -ne '\') { $Path += '\' }
-      $matches=@(Get-ScheduledTask -TaskPath $Path -ErrorAction SilentlyContinue | Where-Object TaskName -eq $Name)
-      if ($matches.Count -and -not ([string]$matches[0].Description).StartsWith('[CoreDC]') -and -not $Adopt) {
-          throw 'An existing task requires explicit adoption before this suite may update it.'
-      }
-      $Ansible.Changed=$false
-    parameters:
-      Name: "{{ item }}"
-      Path: "{{ core_dc_task_path }}"
-      Adopt: "{{ core_dc_adopt_existing_task }}"
+  ansible.builtin.include_tasks: verify_task_ownership.yml
+  vars:
+    core_dc_guard_task_name: "{{ core_dc_guard_item.name }}"
+    core_dc_guard_adopt: "{{ core_dc_guard_item.adopt }}"
   loop:
-    - "{{ core_dc_task_name }}"
-    - "{{ core_dc_health_task_name }}"
+    - name: "{{ core_dc_task_name }}"
+      adopt: "{{ core_dc_adopt_existing_task }}"
+    - name: "{{ core_dc_health_task_name }}"
+      adopt: "{{ core_dc_adopt_existing_task and core_dc_health_schedule_enabled }}"
+  loop_control:
+    loop_var: core_dc_guard_item
+    label: "{{ core_dc_guard_item.name }}"
 - name: Prepare the shared library when job integration is enabled
   ansible.builtin.include_role:
     name: windows_script_library
@@ -184,6 +177,11 @@
     core_dc_task_arguments: >-
       -NoLogo -NoProfile -File "{{ core_dc_release }}\Autostart.ps1"
       -ConfigPath "{{ core_dc_state_root }}\config\settings.json"
+- name: Recheck the logon task owner immediately before changing it
+  ansible.builtin.include_tasks: verify_task_ownership.yml
+  vars:
+    core_dc_guard_task_name: "{{ core_dc_task_name }}"
+    core_dc_guard_adopt: "{{ core_dc_adopt_existing_task }}"
 - name: Manage only this suite's administrative logon task
   community.windows.win_scheduled_task:
     name: "{{ core_dc_task_name }}"

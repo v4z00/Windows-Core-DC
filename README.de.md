@@ -27,6 +27,39 @@ Checkmk. Bestehende fremde Aufgaben und Altstarter bleiben erhalten.
 Code, private Konfiguration und Laufzeitdaten sind getrennt. Keine produktiven
 Zugangsdaten, Domains, Zertifikate oder Hostprogramme gehören in dieses Repo.
 
+### Pfadprüfung des Installers
+
+Vor dem ersten Schreiben prüft der Installer das Ziel samt Inhalt, `Environment.StateRoot`
+und alle übergeordneten Verzeichnisse. Er bricht ab, wenn:
+
+- ein Pfad einen Symlink, eine Junction oder einen anderen Reparse Point enthält
+- der Besitzer nicht SYSTEM, Administratoren oder TrustedInstaller ist
+- ein anderes Konto in das Verzeichnis schreiben oder ein übergeordnetes ersetzen kann
+
+Auch das Quellpaket darf keine Links enthalten. Fehlende Verzeichnisse entstehen mit
+Zugriff nur für SYSTEM und Administratoren. Bestehende Rechte werden nie automatisch
+geändert, weil Inhalte bereits manipuliert sein können. Von früheren Versionen
+angelegte Verzeichnisse unter `C:\` oder `C:\ProgramData` können geerbte Schreibrechte
+für Benutzer haben. Inhalt prüfen und sichern, danach Besitzer und ACL korrigieren oder
+in ein neues Verzeichnis installieren.
+
+## Entsperren, Wiederherstellungsgeheimnisse und Bereinigung
+
+Diese Aktionen benötigen die Ereignisquelle `CoreDCSuite`. Sie schreiben Ereignis 4100
+vor der Aktion und danach mit dem Ergebnis. Scheitert der erste Eintrag, wird nichts
+geändert oder gelesen.
+
+- **Entsperren** akzeptiert genau ein aktuell gesperrtes Konto und verlangt **j**.
+  Auch geschützte Administratorkonten lassen sich entsperren.
+- **LAPS und BitLocker** verlangen den exakten Computernamen. Ein Muster wie `CLI*`
+  listet nur Namen. Bei BitLocker genau eine Recovery-ID vollständig oder mit den ersten
+  acht Zeichen wählen. Das Geheimnis wird erst nach der Bestätigung gelesen und nie
+  protokolliert.
+- **Cleaner** nummeriert alle Verzeichnisse und Systemaktionen. Nur die eingegebenen
+  Nummern laufen, nach Bestätigung mit **j**. Dateien werden direkt vor dem Löschen erneut
+  geprüft. `-WhatIf` zeigt alle Aktionen ohne Rückfragen. Unbeaufsichtigte Läufe werden
+  nicht unterstützt.
+
 ## Passwort-Reset und Kontostatus
 
 Die Menüaktionen zum Zurücksetzen, Deaktivieren und Aktivieren zeigen das

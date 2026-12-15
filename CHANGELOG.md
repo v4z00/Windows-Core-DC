@@ -1,5 +1,30 @@
 # Changelog
 
+## s0.1.12 – Harden installation, tasks and sensitive actions
+
+The native installer checks owner SIDs, write access and links on the target and
+state directories before it writes. It creates missing directories with access
+for SYSTEM and Administrators only. **Upgrade:** an existing directory with
+inherited write access for users is rejected. Review and repair it first
+([details](README.md#installer-path-checks)).
+
+The Ansible role reads the owner SID of a registered task before every update or
+deletion and stops if it is untrusted or unreadable. Adoption accepts a different
+description; it never permits a deletion or an untrusted owner.
+
+Account unlocks, LAPS and BitLocker lookups and the cleaner require an exact
+selection, a confirmation and an audit entry. The cleaner no longer runs
+unattended. `Install.ps1 -WhatIf` now works without an explicit target path.
+
+Der native Installer prüft Besitzer-SIDs, Schreibrechte und Links an Ziel- und
+State-Verzeichnis vor dem ersten Schreiben. **Upgrade:** Bestehende Verzeichnisse
+mit geerbten Schreibrechten für Benutzer werden abgelehnt und müssen vorher geprüft
+und repariert werden ([Details](README.de.md#pfadprüfung-des-installers)).
+Die Ansible-Rolle prüft die Besitzer-SID geplanter Aufgaben vor jeder Änderung und
+Löschung. Entsperren, LAPS- und BitLocker-Abfragen sowie der Cleaner verlangen eine
+exakte Auswahl, eine Bestätigung und einen Audit-Eintrag. Der Cleaner läuft nicht
+mehr unbeaufsichtigt.
+
 ## 0.1.11 – 2026-12-06
 
 Document signed releases and validate repository lint and formatting in CI.

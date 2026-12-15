@@ -1,4 +1,10 @@
 ---
+# Adoption permits an update, never the deletion of an unmarked task.
+- name: Recheck the health task owner immediately before changing or deleting it
+  ansible.builtin.include_tasks: verify_task_ownership.yml
+  vars:
+    core_dc_guard_task_name: "{{ core_dc_health_task_name }}"
+    core_dc_guard_adopt: "{{ core_dc_adopt_existing_task and core_dc_health_schedule_enabled }}"
 - name: Register the periodic read-only health check
   community.windows.win_scheduled_task:
     name: "{{ core_dc_health_task_name }}"

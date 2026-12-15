@@ -35,6 +35,36 @@ workflow before running it. `Signing.Required` can additionally pin the publishe
 no execution-policy bypass is used. Private keys never belong in this repository.
 The standalone suite does not provide a second signing or notification service.
 
+### Installer path checks
+
+Before writing, the installer checks `Install.TargetPath` (or `-TargetPath`), its
+contents, `Environment.StateRoot` and every parent directory. It stops if:
+
+- a path contains a symlink, junction or other reparse point
+- the owner is not SYSTEM, Administrators or TrustedInstaller
+- another account can write to the directory or replace one of its parents
+
+The source package must not contain links either. Missing directories are created
+with access for SYSTEM and Administrators only. Existing permissions are never
+changed automatically, because content in a writable directory may already have been
+altered. Directories created by an earlier version below `C:\` or `C:\ProgramData`
+can have inherited write access for users. Review their contents and back them up,
+then correct owner and ACL, or install to a new directory.
+
+## Unlocks, recovery secrets and cleanup
+
+These actions need the `CoreDCSuite` event source. Each writes event 4100 before it
+acts and again with the result. If the first entry fails, nothing is changed or read.
+
+- **Unlock** accepts one exact account that is currently locked and asks for **j**.
+  Protected administrator accounts can be unlocked too.
+- **LAPS and BitLocker** require the exact computer name. A pattern such as `CLI*`
+  only lists names. For BitLocker, select one recovery ID in full or by its first
+  eight characters. The secret is read after confirmation and is never audited.
+- **Cleaner** lists each directory and system action with a number. Only the numbers
+  you enter run, after **j**. Files are checked again directly before deletion.
+  `-WhatIf` previews all actions without prompts. Unattended runs are not supported.
+
 ## Password resets and account state
 
 The reset, disable and enable menu actions display the resolved AD account and

@@ -85,7 +85,9 @@ catch { Add-CoreHealthResult -Results $results -Job $job -Name collection -Statu
 finally {
     $status = if ($exitCode -eq 0) { 'success' } else { 'failed' }
     $snapshot = @{schema=1;status=$status;updated_utc=[DateTime]::UtcNow.ToString('o',[Globalization.CultureInfo]::InvariantCulture);checks=@($results.ToArray())}
-    $null = New-Item -ItemType Directory -Path $Config.Environment.StateRoot -Force
+    if (-not (Test-Path -LiteralPath $Config.Environment.StateRoot)) {
+        Initialize-CoreProtectedDirectory -Path ([string]$Config.Environment.StateRoot).TrimEnd('\')
+    }
     Write-AtomicText -Path (Join-Path $Config.Environment.StateRoot $Config.Health.HealthLogName) -Text ($snapshot | ConvertTo-Json -Depth 10)
     if ($job) { Complete-ScriptJob -Job $job -Status $status -ExitCode $exitCode -Summary 'Core DC health checks completed' }
     if ($store) { $null = Remove-JobHistory -Store $store -Days 90 }

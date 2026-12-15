@@ -1,5 +1,5 @@
 ﻿function Invoke-CoreADAccountAction {
-    param([ValidateSet('Reset', 'Disable', 'Enable')][string]$Action, [string]$Prompt = '  Username')
+    param([ValidateSet('Reset', 'Disable', 'Enable', 'Unlock')][string]$Action, [string]$Prompt = '  Username', [string]$Server)
 
     $user = $password = $passwordAgain = $null
     $result = 'Failed'
@@ -17,7 +17,7 @@
         $settings = Get-CoreADResetSettings -Settings $resetSettings
 
         $failureMessage = 'Konto und Schutzstatus konnten nicht geprüft werden.'
-        $server = (Get-ADDomainController -Discover -Writable -Service ADWS -ErrorAction Stop).HostName
+        if (-not $server) { $server = (Get-ADDomainController -Discover -Writable -Service ADWS -ErrorAction Stop).HostName }
         if (-not $server) { throw 'Kein beschreibbarer Domänencontroller gefunden.' }
         $properties = @('DisplayName', 'adminCount', 'LockedOut')
         $user = Get-ADUser -Identity $enteredIdentity.Trim() -Server $server -Properties $properties -ErrorAction Stop
@@ -28,10 +28,17 @@
         Write-Host "  DistinguishedName: $($user.DistinguishedName)"
         Write-Host "  Enabled:           $($user.Enabled)"
 
-        $protection = Get-CoreADAccountProtection -User $user -Settings $settings -Server $server
+        # Unlocking grants no new rights and must stay possible for administrators.
+        $protection = if ($Action -ne 'Unlock') { Get-CoreADAccountProtection -User $user -Settings $settings -Server $server }
         if ($protection) {
             $result = 'Blocked'
             Write-Host "  [!] Geschütztes Konto ($protection). Aktion abgebrochen." -ForegroundColor Yellow
+            return
+        }
+
+        if ($Action -eq 'Unlock' -and -not $user.LockedOut) {
+            $result = 'NotLocked'
+            Write-Host '  [!] Dieses Konto ist nicht gesperrt. Keine Änderung.' -ForegroundColor Yellow
             return
         }
 
@@ -39,6 +46,7 @@
             'Reset'   { "Passwort für $($user.SamAccountName) wirklich zurücksetzen? (j/N)" }
             'Disable' { "Konto $($user.SamAccountName) wirklich deaktivieren? (j/N)" }
             'Enable'  { "Konto $($user.SamAccountName) wirklich aktivieren? (j/N)" }
+            'Unlock'  { "Konto $($user.SamAccountName) wirklich entsperren? (j/N)" }
         }
         $failureMessage = 'Eingabe konnte nicht verarbeitet werden.'
         if ((Read-Host $confirmation) -ne 'j') {
@@ -70,10 +78,16 @@
         $currentUser = Get-ADUser -Identity $user.DistinguishedName -Server $server -Properties $properties -ErrorAction Stop
         if ($currentUser.ObjectGUID -ne $user.ObjectGUID) { throw 'Das Zielkonto hat sich geändert.' }
         $user = $currentUser
-        $protection = Get-CoreADAccountProtection -User $user -Settings $settings -Server $server
+        $protection = if ($Action -ne 'Unlock') { Get-CoreADAccountProtection -User $user -Settings $settings -Server $server }
         if ($protection) {
             $result = 'Blocked'
             Write-Host "  [!] Geschütztes Konto ($protection). Aktion abgebrochen." -ForegroundColor Yellow
+            return
+        }
+
+        if ($Action -eq 'Unlock' -and -not $user.LockedOut) {
+            $result = 'NotLocked'
+            Write-Host '  [!] Das Konto ist nicht mehr gesperrt. Keine Änderung.' -ForegroundColor Yellow
             return
         }
 
@@ -99,6 +113,11 @@
                 Enable-ADAccount @account -Confirm:$false
                 $result = 'Succeeded'
                 Write-Host '  [OK] Konto aktiviert.' -ForegroundColor Green
+            }
+            'Unlock' {
+                Unlock-ADAccount @account -Confirm:$false
+                $result = 'Succeeded'
+                Write-Host '  [OK] Konto entsperrt.' -ForegroundColor Green
             }
         }
     } catch {
