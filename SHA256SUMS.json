@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "52e3facaf421d401920ada254e2e546f3d7029dfb1eadf504b6ea95be21707ea",
+      "sha256": "40a63802601c3ef3c7c8feb8ab08c782a0684a67a21c74c5a27da6a5fcbbf5eb",
       "mode": "0644"
     },
     ".gitignore": {
@@ -327,7 +327,7 @@
       "mode": "0644"
     },
     "tests/CoreDC.Tests.ps1": {
-      "sha256": "320a3888a9c6e2a4276962fc4fc7b88967b12b64de38c52cbc5ff393065c93ac",
+      "sha256": "7530f07cdb043486717451c7760e07745955c1bd13e245525234e86d200cd03b",
       "mode": "0644"
     },
     "tests/cleanup_fixture.ps1": {

@@ -6,7 +6,8 @@ BeforeAll {
 
 Describe 'Core DC suite' {
     It 'parses all PowerShell sources' {
-        $scripts = @(Get-ChildItem -LiteralPath $Suite -Recurse -File -Include *.ps1,*.psm1,*.psd1)
+        $scripts = @(Get-ChildItem -LiteralPath $Suite -Recurse -File |
+            Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' })
         $scripts.Count | Should -BeGreaterThan 0
         foreach ($script in $scripts) {
             $tokens = $null
