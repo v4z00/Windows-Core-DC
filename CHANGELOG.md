@@ -19,7 +19,7 @@ Snapshot bleibt bei einem fehlgeschlagenen Ersetzen erhalten. Die CI führt Pest
 Windows PowerShell 5.1 und PowerShell 7 aus. Die Konfiguration bleibt unverändert.
 Bei AllSigned den signierten Code erneuern.
 
-## s0.1.12 – Harden installation, tasks and sensitive actions
+## 0.1.12 – Harden installation, tasks and sensitive actions
 
 The native installer checks owner SIDs, write access and links on the target and
 state directories before it writes. It creates missing directories with access
