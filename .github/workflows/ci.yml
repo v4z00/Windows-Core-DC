@@ -114,9 +114,9 @@ jobs:
           if ($PSVersionTable.PSEdition -ne 'Desktop' -or $version.Major -ne 5 -or $version.Minor -ne 1) {
             throw 'Windows PowerShell 5.1 required'
           }
-      - name: Parse suite
+      - name: Parse installer and suite
         run: |
-          $sources = @(Get-ChildItem -LiteralPath src -Recurse -File |
+          $sources = @(Get-Item -LiteralPath ./install.ps1) + @(Get-ChildItem -LiteralPath src -Recurse -File |
             Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' })
           if (!$sources.Count) { throw 'No PowerShell sources found' }
           foreach ($source in $sources) {
@@ -170,7 +170,8 @@ jobs:
         run: |
           Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0
           $advisory = @('PSAvoidUsingWriteHost', 'PSUseApprovedVerbs', 'PSUseSingularNouns')
-          $diagnostics = @(Invoke-ScriptAnalyzer -Path ./src -Recurse -Severity Error,Warning)
+          $diagnostics = @(Invoke-ScriptAnalyzer -Path ./src -Recurse -Severity Error,Warning) +
+            @(Invoke-ScriptAnalyzer -Path ./install.ps1 -Severity Error,Warning)
           $failures = foreach ($diagnostic in $diagnostics) {
             $message = '{0}:{1} [{2}] {3}' -f $diagnostic.ScriptName, $diagnostic.Line, $diagnostic.RuleName, $diagnostic.Message
             # This private helper sets a variable in the caller's scope.

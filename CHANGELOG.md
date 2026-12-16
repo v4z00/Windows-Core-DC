@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.14 – Verify and install CoreDC directly from GitHub
+
+The Windows bootstrap resolves the chosen branch, tag, version or commit and
+verifies suite files against the CoreDC SHA-256 manifest. Public downloads
+need no token; private downloads can use a read-only token entered at the
+prompt. The bootstrap never enables server features or restarts the server.
+**Upgrade:** existing settings are preserved. Follow [INSTALL.md](INSTALL.md)
+for preflight, signed deployments and rollback; refresh signed code for
+AllSigned. Identical installations no longer create redundant backups.
+
+Der Windows-Bootstrap löst Branch, Tag, Version oder Commit auf und prüft
+die Dateien mit dem CoreDC-SHA-256-Manifest. Öffentliche Downloads benötigen
+kein Token, private ein lesendes Token an der verdeckten Eingabe.
+**Upgrade:** Bestehende Einstellungen bleiben erhalten. Siehe
+[INSTALL.md](INSTALL.md) für Vorschau, AllSigned und Rückweg. Unveränderte
+Installationen erzeugen keine weiteren Sicherungen.
+
 ## 0.1.13 – Reject redirected cleanup paths and report failed health writes
 
 The cleaner rejects a directory below a junction, symlink or mounted folder.

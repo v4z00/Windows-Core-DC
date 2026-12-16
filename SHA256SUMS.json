@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "7ffda95de3e87e103974b201bd686b5a500a9c39d61bbff052f48bb6b433d448",
+      "sha256": "18a26c7e7163e08e5cf41facdff87562549b4f3cd82e4d70409a842eb88305d2",
       "mode": "0644"
     },
     ".gitignore": {
@@ -35,7 +35,11 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "58a18c5d4fef47aea6ca25992b15d673b57022e4aa78721c9a80a2ec7e3d9fbc",
+      "sha256": "0abe2f4d6687f64a7157c9c7860101a7eaf5761f4f064218a2fbc44b94f1cd7d",
+      "mode": "0644"
+    },
+    "INSTALL.md": {
+      "sha256": "03a1330ec056516dedebd4c61cdad05b4fec0b1385c1b08f79e383c8375d82f1",
       "mode": "0644"
     },
     "LICENSE": {
@@ -43,11 +47,11 @@
       "mode": "0644"
     },
     "README.de.md": {
-      "sha256": "5ea1af5089b62a6ecfed37dded6421b520680b26211cf654eaea8b7f5309c73a",
+      "sha256": "41bd3d2bac9421b7c832faa0e6c4515e4b658a1a148b569ddda6693333420e9f",
       "mode": "0644"
     },
     "README.md": {
-      "sha256": "8125bc102374d5c732ee5a56d108eb6f98ac06376ba01fea955849bf17a113d3",
+      "sha256": "429653c37475e7bb6aacc4f59e59103132096ff23f099f7e78f189633b3878fa",
       "mode": "0644"
     },
     "SECURITY.md": {
@@ -55,7 +59,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "976e7492a0ab4e0e742f1c8af5c345fde0d450bfb22c01b0e40c4cf80a42cd10",
+      "sha256": "9940d4b5219de8404015bc18af844c88d7e9e9105682a5d47b1d369d027dbd25",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -68,6 +72,10 @@
     },
     "examples/core_dc.yml.example": {
       "sha256": "3921481d5f3e4c4e0965125831246ed11ec7514a501b2a3325fe594252b26932",
+      "mode": "0644"
+    },
+    "install.ps1": {
+      "sha256": "06afaa846bd2d7a0b14ca0b57001783ccb5f2ef8e734164eb19dba2bf8266fa5",
       "mode": "0644"
     },
     "integration/core-dc.json": {
@@ -319,7 +327,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/manuel/Install.ps1": {
-      "sha256": "06df0b58ea3217f489bad6e2f3767b80d10a76a6b172f77c204af242f67fe617",
+      "sha256": "570bafc3c889e3a898a7f1b48e9700bbc6a815afa20b63f03bc359e4af2aa2c1",
       "mode": "0644"
     },
     "src/CoreDCSuite/manuel/black-powershell.ps1": {
@@ -348,6 +356,10 @@
     },
     "tests/pester/ADAccountActions.Tests.ps1": {
       "sha256": "788a2ef6f4cba81157524172f50553a8ef38d40f638068c289f7541e01a1ca67",
+      "mode": "0644"
+    },
+    "tests/pester/GitHubInstaller.Tests.ps1": {
+      "sha256": "10385774a4f2c5ebc16e1df9847cf55f4f80c0ef19b867057a10b8f5640b046e",
       "mode": "0644"
     },
     "tests/pester/Ownership.Tests.ps1": {
