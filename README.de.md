@@ -14,7 +14,8 @@ Telegram- und Signierlogik kommt bei Integration aus Allgm.
 Der freigegebene Controllercode liegt auf `main`. Signierte Bereitstellung
 und ausgewählte Aufgaben vor dem breiteren Einsatz auf einem
 Domänencontroller im Pilot prüfen.
-[Änderungen](CHANGELOG.md) · [Bedienung und Installation](README.md) ·
+[Installation von GitHub, Verifikation und Rückweg](INSTALL.md) ·
+[Änderungen](CHANGELOG.md) · [Bedienung](README.md) ·
 [Ansible-Deployment und Rückweg](integration/core-dc.md).
 
 **WIP-Pilotaufgabe** · [DFSR-Ereignisse und Meldung bis Checkmk abnehmen](integration/core-dc.md#dfsr-pilot).
