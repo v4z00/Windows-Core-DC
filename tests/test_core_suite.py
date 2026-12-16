@@ -56,6 +56,15 @@ if ($bad.Count) {$bad|Out-String|Write-Error;exit 1}
             'dfsr-error',
             'dfsr-disabled',
             'dfsr-unavailable',
+            'job-healthy',
+            'job-dns-failure',
+            'job-item-failure',
+            'job-completion-failure',
+            'job-history-failure',
+            'job-pause-failure',
+            'job-store-failure',
+            'directory-failure-job',
+            'snapshot-failure-job',
         ):
             with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
                 result = subprocess.run(

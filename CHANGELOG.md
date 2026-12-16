@@ -1,5 +1,24 @@
 # Changelog
 
+## s0.1.13 – Report pending restarts and failed health writes
+
+The cleaner runs DISM with `/NoRestart`. Exit code 3010 is reported as a required
+restart that needs separate approval and is audited as `SucceededRestartRequired`.
+
+Health exits with 1 and completes its job as `failed` when the snapshot or a job item
+cannot be written. A failed replacement keeps the previous snapshot. History cleanup
+and the pause no longer hide a completion error.
+
+CI runs Pester in Windows PowerShell 5.1 and PowerShell 7. No configuration change is
+required. Refresh signed code for an AllSigned deployment.
+
+Der Cleaner startet DISM mit `/NoRestart`. Exitcode 3010 wird als nötiger, gesondert
+freizugebender Neustart gemeldet. Health endet mit 1 und schließt den Job als `failed`
+ab, wenn Snapshot oder Jobdetails nicht geschrieben werden können. Der vorherige
+Snapshot bleibt bei einem fehlgeschlagenen Ersetzen erhalten. Die CI führt Pester in
+Windows PowerShell 5.1 und PowerShell 7 aus. Die Konfiguration bleibt unverändert.
+Bei AllSigned den signierten Code erneuern.
+
 ## s0.1.12 – Harden installation, tasks and sensitive actions
 
 The native installer checks owner SIDs, write access and links on the target and

@@ -102,25 +102,67 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
+        shell: powershell -NoProfile -Command ". '{0}'"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Require Windows PowerShell 5.1
+        run: |
+          $version = $PSVersionTable.PSVersion
+          Write-Host "Engine: $($PSVersionTable.PSEdition) $version"
+          if ($PSVersionTable.PSEdition -ne 'Desktop' -or $version.Major -ne 5 -or $version.Minor -ne 1) {
+            throw 'Windows PowerShell 5.1 required'
+          }
+      - name: Parse suite
+        run: |
+          $sources = @(Get-ChildItem -LiteralPath src -Recurse -File |
+            Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' })
+          if (!$sources.Count) { throw 'No PowerShell sources found' }
+          foreach ($source in $sources) {
+            $tokens = $parseErrors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile(
+              $source.FullName, [ref]$tokens, [ref]$parseErrors)
+            if ($parseErrors.Count) { throw "$($source.Name): $($parseErrors | Out-String)" }
+          }
+          # PowerShell 7 syntax must be rejected by this parser.
+          $null = [System.Management.Automation.Language.Parser]::ParseInput(
+            '$value = $null ?? 1', [ref]$tokens, [ref]$parseErrors)
+          if (!$parseErrors.Count) { throw 'The parser accepted PowerShell 7 syntax' }
+      - name: Install Pester
+        run: |
+          [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+          $null = Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force
+          Install-Module -Name Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Repository PSGallery -Force -SkipPublisherCheck
+      - name: Pester
+        run: |
+          Import-Module Pester -RequiredVersion 5.7.1
+          Invoke-Pester -Path ./tests -CI
+      - name: Confirm that a failing assertion fails the run
+        run: |
+          $probe = Join-Path $env:RUNNER_TEMP 'Failing.Tests.ps1'
+          Set-Content -LiteralPath $probe -Value "Describe 'probe' { It 'fails' { 1 | Should -Be 2 } }"
+          Set-Location $env:RUNNER_TEMP
+          $engine = (Get-Process -Id $PID).Path
+          & $engine -NoProfile -Command "Import-Module Pester -RequiredVersion 5.7.1; Invoke-Pester -Path '$probe' -CI"
+          if ($LASTEXITCODE -eq 0) { throw 'Pester did not report the failing assertion' }
+          exit 0
+
+  windows-pwsh:
+    name: PowerShell 7 on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
         shell: pwsh
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Parse suite with Windows PowerShell 5.1
-        shell: powershell
+      - name: Require PowerShell 7
         run: |
-          $ErrorActionPreference = 'Stop'
-          if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'Windows PowerShell 5.1 required' }
-          $sources = @(Get-ChildItem -LiteralPath src -Recurse -File |
-            Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' })
-          if (!$sources.Count) { throw 'No PowerShell sources found' }
-          foreach ($source in $sources) {
-            $tokens = $errors = $null
-            $null = [System.Management.Automation.Language.Parser]::ParseFile(
-              $source.FullName, [ref]$tokens, [ref]$errors)
-            if ($errors.Count) { throw "$($source.Name): $($errors | Out-String)" }
-          }
+          Write-Host "Engine: $($PSVersionTable.PSEdition) $($PSVersionTable.PSVersion)"
+          if ($PSVersionTable.PSEdition -ne 'Core') { throw 'PowerShell 7 required' }
       - name: Install PowerShell modules
         run: |
           Install-PSResource -Name Pester -Version 5.7.1 -Scope CurrentUser -Repository PSGallery -TrustRepository
@@ -129,6 +171,15 @@ jobs:
         run: |
           Import-Module Pester -RequiredVersion 5.7.1
           Invoke-Pester -Path ./tests -CI
+      - name: Confirm that a failing assertion fails the run
+        run: |
+          $probe = Join-Path $env:RUNNER_TEMP 'Failing.Tests.ps1'
+          Set-Content -LiteralPath $probe -Value "Describe 'probe' { It 'fails' { 1 | Should -Be 2 } }"
+          Set-Location $env:RUNNER_TEMP
+          $engine = (Get-Process -Id $PID).Path
+          & $engine -NoProfile -Command "Import-Module Pester -RequiredVersion 5.7.1; Invoke-Pester -Path '$probe' -CI"
+          if ($LASTEXITCODE -eq 0) { throw 'Pester did not report the failing assertion' }
+          exit 0
       - name: PSScriptAnalyzer
         run: |
           Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0

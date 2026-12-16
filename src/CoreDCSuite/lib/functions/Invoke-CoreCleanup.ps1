@@ -37,6 +37,7 @@ function Invoke-CoreCleanup {
         $target = [pscustomobject]@{ SamAccountName = $action.Target; DistinguishedName = $null }
         if (-not $preview) { Write-CoreADAudit -Action $action.Kind -User $target -Result 'Confirmed' }
         $performed = $failures = 0
+        $restartRequired = $false
         $result = 'Failed'
         try {
             switch ($action.Kind) {
@@ -56,8 +57,14 @@ function Invoke-CoreCleanup {
                     if ($PSCmdlet.ShouldProcess($action.Target, $action.Arguments)) {
                         $process = Start-Process dism.exe -ArgumentList $action.Arguments -Wait -NoNewWindow -PassThru -Confirm:$false -ErrorAction Stop
                         if ($process.ExitCode -notin @(0, 3010)) { throw "DISM fehlgeschlagen: $($process.ExitCode)" }
-                        if ($process.ExitCode -eq 3010) { Write-Warning 'DISM abgeschlossen; Neustart erforderlich.' }
                         $performed++
+                        if ($process.ExitCode -eq 3010) {
+                            $restartRequired = $true
+                            Write-Warning ("DISM abgeschlossen; Neustart erforderlich, aber nicht ausgeloest. " +
+                                "Ziel: $([Environment]::MachineName). Grund: Komponentenbereinigung (DISM 3010). " +
+                                'Unterbrechung: Dieser Domaenencontroller ist bis zum abgeschlossenen Start nicht erreichbar. ' +
+                                'Verschluesselte Laufwerke danach gegebenenfalls von Hand entsperren. Neustart gesondert freigeben lassen.')
+                        }
                     }
                 }
                 'ReTrim' {
@@ -70,6 +77,7 @@ function Invoke-CoreCleanup {
             }
             $result = if ($failures -and $performed) { "PartiallySucceeded: $failures" }
                 elseif ($failures) { 'Failed' }
+                elseif ($restartRequired) { 'SucceededRestartRequired' }
                 elseif ($performed) { 'Succeeded' }
                 else { 'Cancelled' }
         } catch {

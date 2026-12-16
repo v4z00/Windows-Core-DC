@@ -58,7 +58,10 @@ geändert oder gelesen.
 - **Cleaner** nummeriert alle Verzeichnisse und Systemaktionen. Nur die eingegebenen
   Nummern laufen, nach Bestätigung mit **j**. Dateien werden direkt vor dem Löschen erneut
   geprüft. `-WhatIf` zeigt alle Aktionen ohne Rückfragen. Unbeaufsichtigte Läufe werden
-  nicht unterstützt.
+  nicht unterstützt. DISM läuft mit `/NoRestart`. Bei Exitcode 3010 meldet der Cleaner
+  den nötigen Neustart und löst ihn nicht aus. Der Exitcode bleibt 0, das
+  Audit-Ergebnis lautet `SucceededRestartRequired`. Von anderer Software geplante
+  Neustarts bleiben davon unberührt.
 
 ## Passwort-Reset und Kontostatus
 

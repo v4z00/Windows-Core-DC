@@ -29,7 +29,7 @@ foreach ($target in $targets) {
     }
 }
 if ($Config.Cleanup.ComponentCleanupEnabled) {
-    $argsDism = '/online /Cleanup-Image /StartComponentCleanup'
+    $argsDism = '/online /Cleanup-Image /StartComponentCleanup /NoRestart'
     $label = 'Windows-Komponentenspeicher bereinigen'
     if ($ResetBase) {
         if (-not $WhatIfPreference -and -not $PSCmdlet.ShouldContinue('Bereits installierte Updates koennen danach nicht mehr deinstalliert werden.', 'DISM /ResetBase')) { return }

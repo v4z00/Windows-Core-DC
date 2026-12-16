@@ -64,6 +64,9 @@ acts and again with the result. If the first entry fails, nothing is changed or 
 - **Cleaner** lists each directory and system action with a number. Only the numbers
   you enter run, after **j**. Files are checked again directly before deletion.
   `-WhatIf` previews all actions without prompts. Unattended runs are not supported.
+  DISM runs with `/NoRestart`. If it returns 3010, the cleaner reports the required
+  restart and leaves it to you. The exit code stays 0 and the audit result is
+  `SucceededRestartRequired`. Restarts scheduled by other software are unaffected.
 
 ## Password resets and account state
 

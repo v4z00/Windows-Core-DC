@@ -30,9 +30,35 @@ Describe 'Core DC suite' {
         @{ Mode = 'dfsr-error' }
         @{ Mode = 'dfsr-disabled' }
         @{ Mode = 'dfsr-unavailable' }
+        @{ Mode = 'job-healthy' }
+        @{ Mode = 'job-dns-failure' }
+        @{ Mode = 'job-item-failure' }
+        @{ Mode = 'job-completion-failure' }
+        @{ Mode = 'job-history-failure' }
+        @{ Mode = 'job-pause-failure' }
+        @{ Mode = 'job-store-failure' }
+        @{ Mode = 'directory-failure-job' }
+        @{ Mode = 'snapshot-failure-job' }
     ) {
         $directory = New-Item -ItemType Directory -Path (Join-Path $TestDrive $Mode)
         $output = & $PowerShell -NoProfile -NonInteractive -File $Fixture -Suite $Suite -Directory $directory.FullName -Mode $Mode 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join [Environment]::NewLine)
+    }
+
+    It 'handles component cleanup for <Mode>' -ForEach @(
+        @{ Mode = 'success' }
+        @{ Mode = 'restart-required' }
+        @{ Mode = 'dism-failure' }
+        @{ Mode = 'resetbase-confirmed' }
+        @{ Mode = 'resetbase-declined' }
+        @{ Mode = 'whatif' }
+        @{ Mode = 'whatif-resetbase' }
+        @{ Mode = 'disabled' }
+    ) {
+        $directory = New-Item -ItemType Directory -Path (Join-Path $TestDrive ('clean-' + $Mode))
+        $fixture = Join-Path $PSScriptRoot 'cleanup_fixture.ps1'
+        $answer = if ($Mode -eq 'resetbase-confirmed') { 'Y' } else { 'N' }
+        $output = $answer | & $PowerShell -NoProfile -File $fixture -Suite $Suite -Directory $directory.FullName -Mode $Mode 2>&1
         $LASTEXITCODE | Should -Be 0 -Because ($output -join [Environment]::NewLine)
     }
 }
