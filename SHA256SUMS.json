@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "aaed179695be3e984fc4e22135f29bf93d299259e86b6f7b9ece68e1fb31ceca",
+      "sha256": "7979493953e9a63e4a613f4cff89baa3cfaf3dd1a6fc8ce6b1bd019c57118edf",
       "mode": "0644"
     },
     "LICENSE": {
@@ -55,7 +55,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "66d60356172ccafdd334fca9bf33243c8409216a733dcde0d66a24fd70ee8132",
+      "sha256": "0a6c8dc4148eed841498d2c2be544947a62f8f50c381b2e64bcd7ce40461cf34",
       "mode": "0644"
     },
     "controller-addon.json": {

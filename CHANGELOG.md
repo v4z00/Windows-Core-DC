@@ -1,6 +1,6 @@
 # Changelog
 
-## s0.1.12 – Harden installation, tasks and sensitive actions
+## 0.1.12 – Harden installation, tasks and sensitive actions
 
 The native installer checks owner SIDs, write access and links on the target and
 state directories before it writes. It creates missing directories with access
