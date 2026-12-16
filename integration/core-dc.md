@@ -78,3 +78,95 @@ release exists, use explicitly selected staging checkouts for development.
 Deutsch: Eigene Updatequelle und SHA-Liste; keine privaten Hostprogramme oder
 Zertifikate im Paket. Autostart ist schaltbar. Verknuepfungen von GPOs bleiben
 manuell. Die Installation ist noch kein auf Windows bestaetigter Betrieb.
+<details>
+<summary>Catalog metadata (JSON)</summary>
+
+```json
+{
+  "schema_version": 1,
+  "kind": "command",
+  "ref": "core-dc",
+  "title": "Core-DC-Suite bereitstellen",
+  "documented": true,
+  "fields": [
+    {
+      "id": "limit",
+      "label": "Zielhost",
+      "description": "Expliziter Inventory-Hostname eines Domänencontrollers. Es gibt kein voreingestelltes Ziel.",
+      "type": "string",
+      "required": true,
+      "sensitive": false,
+      "binding": {
+        "kind": "option",
+        "name": "--limit"
+      }
+    },
+    {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Für dieses Formular muss Ansible-Check-Mode aktiviert werden. Nach Prüfung separat im Terminal bereitstellen.",
+      "type": "boolean",
+      "required": true,
+      "sensitive": false,
+      "default": true,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
+      }
+    }
+  ],
+  "constraints": [],
+  "sources": [
+    "bin/control.d/core-dc.json",
+    "bin/control.d/core-dc.sh",
+    "playbooks/windows/core_dc/deploy.yml",
+    "playbooks/windows/core_dc/examples/core_dc.yml.example",
+    "playbooks/windows/core_dc/roles/core_dc_suite/defaults/main.yml",
+    "playbooks/windows/core_dc/roles/core_dc_suite/tasks/health_schedule.yml",
+    "playbooks/windows/core_dc/roles/core_dc_suite/tasks/main.yml",
+    "playbooks/windows/core_dc/roles/core_dc_suite/tasks/verify_task_ownership.yml"
+  ],
+  "source_hashes": {
+    "bin/control.d/core-dc.json": "dbb8855a15746bd2e0715dc06693c56bd751fd803d2603abad05c12047381434",
+    "bin/control.d/core-dc.sh": "42050d4a58c9212da3e2392e9eeffafa4435849954915e863285a6d8e3d70373",
+    "playbooks/windows/core_dc/deploy.yml": "46561979f155b256789472e8c1994fbf0601ed53addcc6c20ae63836bdb80b0e",
+    "playbooks/windows/core_dc/examples/core_dc.yml.example": "3921481d5f3e4c4e0965125831246ed11ec7514a501b2a3325fe594252b26932",
+    "playbooks/windows/core_dc/roles/core_dc_suite/defaults/main.yml": "2cd2289bd670564281cec62cf28eca0fda02dd2a924caf819ac37511ed8cbd99",
+    "playbooks/windows/core_dc/roles/core_dc_suite/tasks/health_schedule.yml": "dbfbdd14ce4234a3dc5fff94ba06bb4c7915b9737a41007f32d6f3ff6f0b81c7",
+    "playbooks/windows/core_dc/roles/core_dc_suite/tasks/main.yml": "26c988580db82707c65be93af51a1d03e283b7e1a03c8e4a7f118bdb52758844",
+    "playbooks/windows/core_dc/roles/core_dc_suite/tasks/verify_task_ownership.yml": "36391c19c2499155515cb621943d95ece45e40084ebf7d0e6bcbfced869c7798"
+  },
+  "i18n": {
+    "en": {
+      "title": "Deploy the Core DC suite",
+      "description": "Preview deployment to an explicitly selected domain controller. Configure WinRM and any required code signing in the controller inventory first. Use the terminal for the reviewed deployment.",
+      "fields": {
+        "limit": {
+          "label": "Target host",
+          "description": "Explicit inventory hostname of a domain controller. No target is selected by default."
+        },
+        "check": {
+          "label": "Preview only",
+          "description": "Enable Ansible check mode to submit this form. After reviewing the preview, deploy separately from the terminal."
+        }
+      }
+    },
+    "de": {
+      "title": "Core-DC-Suite bereitstellen",
+      "description": "Bereitstellung auf einem ausdrücklich ausgewählten Domänencontroller prüfen. WinRM und gegebenenfalls die Codesignierung zuvor im Controller-Inventory einrichten. Nach Prüfung separat im Terminal bereitstellen.",
+      "fields": {
+        "limit": {
+          "label": "Zielhost",
+          "description": "Expliziter Inventory-Hostname eines Domänencontrollers. Es gibt kein voreingestelltes Ziel."
+        },
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Für dieses Formular muss Ansible-Check-Mode aktiviert werden. Nach Prüfung separat im Terminal bereitstellen."
+        }
+      }
+    }
+  }
+}
+```
+
+</details>

@@ -1,5 +1,6 @@
 """Portable structure and mocked AD checks; native Windows pilot remains required."""
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -13,6 +14,57 @@ PWSH = os.environ.get('PWSH') or shutil.which('pwsh')
 
 
 class Core(unittest.TestCase):
+    def test_controller_command_has_safe_bilingual_catalog_metadata(self):
+        addon = json.loads((ROOT / 'controller-addon.json').read_text(encoding='utf-8'))
+        registry_path = 'integration/core-dc.json'
+        command = json.loads((ROOT / registry_path).read_text(encoding='utf-8'))['commands'][0]
+        document_path = 'integration/core-dc.md'
+        document = (ROOT / document_path).read_text(encoding='utf-8')
+        _, start, block = document.partition('```json\n')
+        block, end, rest = block.partition('\n```')
+        self.assertTrue(start and end, 'A command needs a JSON catalog contract')
+        self.assertNotIn('```json', rest)
+        metadata = json.loads(block)
+        self.assertEqual(addon['exports'][document_path], f'descriptions/commands/{command["name"]}.md')
+        self.assertEqual(
+            (metadata['schema_version'], metadata['kind'], metadata['ref']), (1, 'command', command['name'])
+        )
+        self.assertIs(metadata['documented'], True)
+
+        limit, check = metadata['fields']
+        self.assertEqual(
+            (limit['id'], limit['type'], limit['binding']),
+            ('limit', 'string', {'kind': 'option', 'name': '--limit'}),
+        )
+        self.assertIs(limit['required'], True)
+        self.assertNotIn('default', limit)
+        self.assertEqual(
+            (check['id'], check['type'], check['binding']),
+            ('check', 'boolean', {'kind': 'flag', 'name': '--check'}),
+        )
+        self.assertIs(check['required'], True)
+        self.assertIs(check['default'], True)
+        for field in (limit, check):
+            self.assertIs(field['sensitive'], False)
+        self.assertEqual(metadata['title'], metadata['i18n']['de']['title'])
+        for lang in ('de', 'en'):
+            translation = metadata['i18n'][lang]
+            self.assertTrue(translation['title'])
+            self.assertTrue(translation['description'])
+            for field in ('limit', 'check'):
+                self.assertTrue(translation['fields'][field]['label'])
+                self.assertTrue(translation['fields'][field]['description'])
+
+        exports = {target: source for source, target in addon['exports'].items()}
+        deploy = f'{addon["mount_prefix"]}/deploy.yml'
+        self.assertIn(deploy, command['requires'])
+        self.assertLessEqual({addon['exports'][registry_path], command['handler'], deploy}, set(metadata['sources']))
+        self.assertCountEqual(metadata['sources'], metadata['source_hashes'])
+        for installed_path, expected in metadata['source_hashes'].items():
+            with self.subTest(source=installed_path):
+                repo_path = exports.get(installed_path, installed_path.removeprefix(addon['mount_prefix'] + '/'))
+                self.assertEqual(hashlib.sha256((ROOT / repo_path).read_bytes()).hexdigest(), expected)
+
     def test_addon_is_independent_and_contains_no_private_configuration(self):
         meta = json.loads((ROOT / 'controller-addon.json').read_text())
         self.assertEqual(meta['name'], 'CoreDC')

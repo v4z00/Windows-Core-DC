@@ -17,6 +17,10 @@ pause and terminating warning preferences no longer prevent the job completion.
 CI runs Pester in Windows PowerShell 5.1 and PowerShell 7. Refresh signed code for an
 AllSigned deployment.
 
+The controller catalog now offers a bilingual `core-dc` preview form. It requires
+an explicit inventory target and check mode. No configuration change
+is needed for the catalog update.
+
 Der Cleaner lehnt Verzeichnisse unterhalb einer Junction, eines Symlinks oder eines
 eingehängten Laufwerks ab. Bisher konnte ein solcher Link die Löschung umleiten.
 **Upgrade:** Solche Pfade unter `Cleanup` durch den physischen Pfad ersetzen.
@@ -26,6 +30,10 @@ ab, wenn Snapshot oder Jobdetails nicht geschrieben werden können. Der vorherig
 Snapshot bleibt bei einem fehlgeschlagenen Ersetzen erhalten. Ist der Jobspeicher nicht
 erreichbar, laufen alle Prüfungen trotzdem und landen im Snapshot. Die CI führt Pester
 in Windows PowerShell 5.1 und PowerShell 7 aus. Bei AllSigned den signierten Code erneuern.
+
+Der Controller-Katalog bietet jetzt ein zweisprachiges Vorschauformular für
+`core-dc`. Es erfordert ein explizites Inventory-Ziel und den Check-Mode.
+Für die Katalogaktualisierung ist keine Konfigurationsänderung nötig.
 
 ## 0.1.12 – Harden installation, tasks and sensitive actions
 

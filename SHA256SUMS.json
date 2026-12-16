@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "dd213df0dbeace6290b84c7abcf5c127d86bb5f5bbfd2d288e1d8431fad6555e",
+      "sha256": "7ea9fead43338033148d3b655b6f80e7cdb5788d30fcceaedf7318778df1b8c0",
       "mode": "0644"
     },
     "LICENSE": {
@@ -75,7 +75,7 @@
       "mode": "0644"
     },
     "integration/core-dc.md": {
-      "sha256": "5f91ce160534566c528514c53e25fc167c9de9a4c02ad3363c1cc523094b197a",
+      "sha256": "511253ef2955cb9f88b74ca7c33056901dcbd6f59802b287902e044a3bb03b0b",
       "mode": "0644"
     },
     "integration/core-dc.sh": {
@@ -359,7 +359,7 @@
       "mode": "0644"
     },
     "tests/test_core_suite.py": {
-      "sha256": "965e3e906c3ec54923a3e2ae3b15fe7213ec63a0fa766c073017493ad9a39f9e",
+      "sha256": "684fe664f03e006515a9de9121c6967d1fad9e7cd9baa1c617ac3f7ac925a36c",
       "mode": "0644"
     },
     "tests/test_hardening_structure.py": {
