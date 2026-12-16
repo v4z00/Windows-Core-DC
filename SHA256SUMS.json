@@ -38,8 +38,12 @@
       "sha256": "0abe2f4d6687f64a7157c9c7860101a7eaf5761f4f064218a2fbc44b94f1cd7d",
       "mode": "0644"
     },
+    "INSTALL.de.md": {
+      "sha256": "eb7ab26d2204b9ce7380af85636845f401480cb11fda1249af119b765fedb021",
+      "mode": "0644"
+    },
     "INSTALL.md": {
-      "sha256": "03a1330ec056516dedebd4c61cdad05b4fec0b1385c1b08f79e383c8375d82f1",
+      "sha256": "73287e7bb444440d50214b1479b8b42c41a73607450f19c86735c1c541f2dfc7",
       "mode": "0644"
     },
     "LICENSE": {
@@ -47,11 +51,11 @@
       "mode": "0644"
     },
     "README.de.md": {
-      "sha256": "41bd3d2bac9421b7c832faa0e6c4515e4b658a1a148b569ddda6693333420e9f",
+      "sha256": "8395ebfbd8eaef6b22594aa5ec9bf801386cce7bc562391528cb665fae1aaa33",
       "mode": "0644"
     },
     "README.md": {
-      "sha256": "429653c37475e7bb6aacc4f59e59103132096ff23f099f7e78f189633b3878fa",
+      "sha256": "218923128928ce607e14381a7e1eb4d5abe088013fec3730797ce5ae532d71a8",
       "mode": "0644"
     },
     "SECURITY.md": {

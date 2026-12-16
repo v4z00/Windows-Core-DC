@@ -1,4 +1,16 @@
+[🇬🇧 English](INSTALL.md) | [🇩🇪 Deutsch](INSTALL.de.md)
+
 # Install Windows Core DC from GitHub
+
+[Back to README](README.md)
+
+## Contents
+
+- [Get and verify the bootstrap](#get-and-verify-the-bootstrap)
+- [Select package and target](#select-package-and-target)
+- [Private repository access](#private-repository-access)
+- [Update, verify and roll back](#update-verify-and-roll-back)
+- [Ansible and troubleshooting](#ansible-and-troubleshooting)
 
 Run [install.ps1](install.ps1) from an elevated **Windows PowerShell 5.1**
 session on the intended Windows Server Core host. It installs the standalone
@@ -12,6 +24,8 @@ Use an approved copy of `install.ps1`. For the public repository, the following
 downloads it to your private temporary directory and compares it with a SHA-256
 obtained from an independently reviewed checkout or approved release record.
 Use the approved commit containing the bootstrap, rather than a mutable URL.
+Under AllSigned, use the approved signed-copy workflow described below before
+executing any script; a hash alone does not establish a trusted publisher.
 
 ```powershell
 $bootstrapCommit = Read-Host 'Approved full commit ID'
@@ -25,13 +39,14 @@ try {
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash -ne $bootstrapHash) {
         throw 'Bootstrap SHA-256 mismatch'
     }
-    & $file -Commit $bootstrapCommit -TargetPath 'C:\CoreDCSuite' -NoAutostart
+    & $file -Commit $bootstrapCommit -TargetPath 'C:\CoreDCSuite' -NoAutostart -WhatIf
 } finally {
     if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
 }
 ```
 
-In an **AllSigned** environment, obtain the bootstrap through your approved
+This quick start previews only; it does not install. In an **AllSigned**
+environment, obtain the bootstrap through your approved
 central signing workflow and check its publisher on the target. An unsigned
 hash-verified download cannot substitute for a trusted signature. Use the
 signed bootstrap with `-PrepareOnly` to stage the verified suite for central
@@ -42,14 +57,20 @@ use the approved signed-copy workflow; do not change the execution policy.
 
 ## Select package and target
 
-With the approved bootstrap available locally:
+With the approved bootstrap available locally, first preview:
 
 ```powershell
 .\install.ps1 -TargetPath 'C:\CoreDCSuite' -NoAutostart -WhatIf
+```
+
+Only after reviewing the preview and explicitly deciding to install, run:
+
+```powershell
 .\install.ps1 -TargetPath 'C:\CoreDCSuite' -NoAutostart
 ```
 
-- Omit the ref to use `main`. Supply one of `-Branch staging`, `-Tag <tag>`,
+- Omit the ref to use `main`, even if GitHub's default branch is `staging`.
+  Supply one of `-Branch staging`, `-Tag <tag>`,
   `-Version <X.Y.Z>` (the existing tag `vX.Y.Z`), or `-Commit <40-digit-SHA>`.
   Branches and tags resolve to one commit before any package file is fetched.
   Record the printed commit and manifest hash; use `-Commit` to reproduce a run.
@@ -81,10 +102,12 @@ approved bootstrap copy first, then use `.\install.ps1 -Private`. Create a
 short-lived **fine-grained personal access token** for resource owner `v4z00`,
 select **Only select repositories → Windows-Core-DC** and grant only
 **Repository permissions → Contents: Read-only** (GitHub includes mandatory
-metadata read access). Enter it at the concealed prompt. No Git credential
+metadata read access). Enter it at the concealed `Read-Host -AsSecureString`
+prompt. No Git credential
 configuration is required. The installer uses a request-local bearer header on
 the GitHub API and refuses redirects. Do not put the token in command arguments
-or environment variables. Revoke it when it is no longer needed.
+or environment variables, URLs, files, Git configuration, history or logs.
+Revoke it when it is no longer needed.
 
 ## Update, verify and roll back
 
@@ -109,4 +132,26 @@ or environment variables. Revoke it when it is no longer needed.
    inventory). Alternatively, reinstall a compatible pinned commit and compare
    both inventories for added paths. Preserve local settings and runtime state;
    use the retained `autostart-before.json` or your prior snapshot to restore
-   only the managed HKCU values if needed. Verify hashes and signatures again.
+    only the managed HKCU values if needed. Verify hashes and signatures again.
+    Controller rollback does not automatically restore code already deployed to Windows.
+
+## Ansible and troubleshooting
+
+For managed deployment configure Kerberos and WinRM HTTPS with certificate
+validation and a single authorized pilot target. Review
+[example variables](examples/core_dc.yml.example), then preview with
+`bin/control core-dc --limit HOST --check`; deployment without `--check` is a
+separate decision. See [deployment and rollback](integration/core-dc.md).
+The role defaults to `C:\CoreDCSuite` and `C:\ProgramData\CoreDCSuite`,
+enables administrative-logon autostart and leaves the periodic health schedule
+disabled. `core_dc_config` supplies configuration; inspect
+[role defaults](roles/core_dc_suite/defaults/main.yml) before changing them.
+
+If HTTPS fails, check DNS, proxy, certificate trust and GitHub API access; redirects
+are refused. A manifest mismatch means stop and investigate the independently
+approved digest, not bypass the check. For path errors inspect owner, ACL and
+reparse points as described in the [README](README.md#installer-path-checks).
+If execution is blocked, use the approved signing workflow. `CORE_DC_CONFIG`
+requires `-PrepareOnly` and the native installer; it points to external settings.
+The package version, selected Git commit and signed release are distinct records:
+record all applicable identities rather than inferring one from another.

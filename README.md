@@ -1,4 +1,4 @@
-[English](README.md) | [Deutsch](README.de.md)
+[🇬🇧 English](README.md) | [🇩🇪 Deutsch](README.de.md)
 
 # Windows Core DC
 
@@ -10,6 +10,8 @@ An interactive administration console for Windows Server Core domain controllers
 AD administration, service state and system diagnostics share one local menu.
 Environment values come from an external JSON configuration. No domain, host,
 credential or certificate from the original environment is distributed.
+It is also an independently updated Allgm add-on. Functions are separated into
+files; integrated SQL, mail, Telegram and signing logic comes from Allgm.
 
 Released controller code is available on `main`. Validate the signed
 deployment and selected tasks on a Windows domain-controller pilot before
@@ -18,6 +20,35 @@ wider rollout. [Changelog](CHANGELOG.md).
 **Install Windows Core DC:** [GitHub download, verification and rollback](INSTALL.md).
 
 **WIP pilot task** · [Verify DFS Replication events and reporting through Checkmk](integration/core-dc.md#dfsr-pilot).
+
+## Contents
+
+- [Architecture and prerequisites](#architecture-and-prerequisites)
+- [Standalone use](#standalone-use) · [Path checks](#installer-path-checks)
+- [Unlocks, recovery secrets and cleanup](#unlocks-recovery-secrets-and-cleanup)
+- [Password resets and account state](#password-resets-and-account-state)
+- [Allgm add-on and updates](#allgm-add-on-and-updates)
+- [Installation, verification and troubleshooting](INSTALL.md)
+- [Ecosystem](#ecosystem)
+
+## Architecture and prerequisites
+
+| Path | Purpose |
+|---|---|
+| [src](src/) | Suite, native installer and example configuration |
+| [examples](examples/) | Private deployment variable template |
+| [roles](roles/) and [deploy.yml](deploy.yml) | Ansible deployment |
+| [tests](tests/) | Domain-free and structural tests |
+
+Standalone installation requires elevated Windows PowerShell 5.1, a trusted
+source, and a protected local fixed-drive target. AD actions require appropriate
+domain permissions and dependencies; they are not performed by installation.
+For Ansible use Kerberos and WinRM HTTPS with certificate validation, a correctly
+configured inventory and an authorized single pilot target. Check mode previews
+deployment, not the effects of interactive AD actions. See the
+[installation guide](INSTALL.md) for bootstrap trust, network access, configuration,
+verification, rollback and error handling. The GitHub default branch may be
+`staging`; the bootstrap defaults to `main`.
 
 ## Standalone use
 
@@ -36,6 +67,13 @@ In an AllSigned environment, prepare signed code through the central Allgm signi
 workflow before running it. `Signing.Required` can additionally pin the publisher;
 no execution-policy bypass is used. Private keys never belong in this repository.
 The standalone suite does not provide a second signing or notification service.
+
+The native installer manages HKCU autostart for the current user. Ansible can
+enable autostart for interactive members of the administrators group and an
+independent periodic health task. SQLite feeds the job summary and Checkmk.
+Existing unrelated tasks and old starters are retained. Code, private
+configuration and runtime data are separate; do not put production credentials,
+domains, certificates or host-specific programs in this repository.
 
 ### Installer path checks
 
@@ -124,6 +162,9 @@ CoreDC row in its private `versions.txt`. Subsequent
 HTTPS source. Normal `--remote` uses `main`.
 The existing checker supplies conflict detection, backup and controller rollback.
 [Allgm add-on lifecycle](https://github.com/v4z00/Ansible-Allgm/blob/main/EXTENDING.md).
+Controller rollback does not automatically undo code already deployed to Windows:
+redeploy the selected previous version and check the private configuration backup.
+Private hosting scripts remain in the local scripts project.
 
 After configuring WinRM, the shared library and optional central signing, set
 private variables as in [the example](examples/core_dc.yml.example), then use
@@ -136,3 +177,14 @@ It runs the menu in the signed-in administrator's session; it does not open a UI
 as SYSTEM. Unrelated tasks and old HKCU entries are preserved. Review an existing
 manual starter before enabling an additional one. Code releases and private state
 are separate. Automatic GPO links are outside this repository.
+
+## Ecosystem
+
+| Project | Purpose |
+|---|---|
+| [Ansible-Allgm](https://github.com/v4z00/Ansible-Allgm/blob/main/README.md) | Controller, inventory and signed updates |
+| [Ansible-Homelab](https://github.com/v4z00/Ansible-Homelab/blob/main/README.md) | Additional infrastructure roles for the controller |
+| [Ansible-TUI](https://github.com/v4z00/Ansible-TUI/blob/main/README.md) | Terminal interface, catalog and jobs |
+| [Ansible-SSS](https://github.com/v4z00/Ansible-SSS/blob/main/README.md) | Secret sharing as a separate project or add-on |
+| [Windows-Core-DC](README.md) | PowerShell tools for domain controllers |
+| [V4Z00-Mail-Relay](https://github.com/v4z00/V4Z00-Mail-Relay/blob/main/README.md) | SMTP relay with Postfix and Compose (WIP) |
