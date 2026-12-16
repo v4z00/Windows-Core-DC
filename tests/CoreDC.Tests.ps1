@@ -33,6 +33,8 @@ Describe 'Core DC suite' {
         @{ Mode = 'dfsr-unavailable' }
         @{ Mode = 'job-healthy' }
         @{ Mode = 'job-dns-failure' }
+        @{ Mode = 'job-open-failure' }
+        @{ Mode = 'job-start-failure' }
         @{ Mode = 'job-item-failure' }
         @{ Mode = 'job-completion-failure' }
         @{ Mode = 'job-history-failure' }
@@ -46,15 +48,37 @@ Describe 'Core DC suite' {
         $LASTEXITCODE | Should -Be 0 -Because ($output -join [Environment]::NewLine)
     }
 
-    It 'handles component cleanup for <Mode>' -ForEach @(
+    It 'finishes the health run for <Mode> when warnings are terminating' -ForEach @(
+        @{ Mode = 'job-open-failure' }
+        @{ Mode = 'job-start-failure' }
+        @{ Mode = 'job-item-failure' }
+        @{ Mode = 'job-completion-failure' }
+        @{ Mode = 'job-history-failure' }
+        @{ Mode = 'job-pause-failure' }
+        @{ Mode = 'job-store-failure' }
+        @{ Mode = 'directory-failure-job' }
+        @{ Mode = 'snapshot-failure-job' }
+    ) {
+        $directory = New-Item -ItemType Directory -Path (Join-Path $TestDrive ('stop-' + $Mode))
+        $output = & $PowerShell -NoProfile -NonInteractive -File $Fixture -Suite $Suite -Directory $directory.FullName -Mode $Mode -StopOnWarning 2>&1
+        $LASTEXITCODE | Should -Be 0 -Because ($output -join [Environment]::NewLine)
+    }
+
+    It 'handles cleanup for <Mode>' -ForEach @(
         @{ Mode = 'success' }
         @{ Mode = 'restart-required' }
+        @{ Mode = 'restart-required-warning-stop' }
+        @{ Mode = 'restart-required-audit-failure' }
         @{ Mode = 'dism-failure' }
+        @{ Mode = 'dism-start-failure' }
         @{ Mode = 'resetbase-confirmed' }
         @{ Mode = 'resetbase-declined' }
         @{ Mode = 'whatif' }
         @{ Mode = 'whatif-resetbase' }
         @{ Mode = 'disabled' }
+        @{ Mode = 'files-regular' }
+        @{ Mode = 'files-linked-parent' }
+        @{ Mode = 'files-linked-grandparent' }
     ) {
         $directory = New-Item -ItemType Directory -Path (Join-Path $TestDrive ('clean-' + $Mode))
         $fixture = Join-Path $PSScriptRoot 'cleanup_fixture.ps1'

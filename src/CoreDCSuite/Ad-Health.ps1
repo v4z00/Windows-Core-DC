@@ -9,12 +9,20 @@ $jobErrors = New-Object 'System.Collections.Generic.List[string]'
 $recording = @{Results=$results;Job=$null;JobErrors=$jobErrors}
 $job = $null
 $store = $null
+$jobStartFailed = $false
 $exitCode = 1
 try {
     if ($Config.Integration.Enabled) {
-        $store = New-JobStore -Database $Config.Integration.DatabasePath -Sqlite (Join-Path $Config.Integration.LibraryRoot 'runtime/sqlite3.exe')
-        $job = Start-ScriptJob -Store $store -Name 'core-dc-health'
-        $recording.Job = $job
+        # A store failure must not prevent the AD checks or replace their result.
+        try {
+            $store = New-JobStore -Database $Config.Integration.DatabasePath -Sqlite (Join-Path $Config.Integration.LibraryRoot 'runtime/sqlite3.exe')
+            $job = Start-ScriptJob -Store $store -Name 'core-dc-health'
+            $recording.Job = $job
+        }
+        catch {
+            $jobStartFailed = $true
+            Write-Warning -WarningAction Continue ('Health job could not be started ({0}).' -f $_.Exception.GetBaseException().GetType().Name)
+        }
     }
     Import-Module ActiveDirectory -ErrorAction Stop
     $domain = if ($Config.Environment.DomainName) { Get-ADDomain -Identity $Config.Environment.DomainName } else { Get-ADDomain }
@@ -99,28 +107,31 @@ finally {
     catch {
         $exitCode = 1
         $summary = 'Core DC health snapshot could not be written'
-        Write-Warning ('{0} ({1}).' -f $summary, $_.Exception.GetBaseException().GetType().Name)
+        Write-Warning -WarningAction Continue ('{0} ({1}).' -f $summary, $_.Exception.GetBaseException().GetType().Name)
     }
-    if ($jobErrors.Count) {
-        $exitCode = 1
-        $summary += '; job items are incomplete'
-    }
-    if ($job) {
-        $jobStatus = if ($exitCode -eq 0) { 'success' } else { 'failed' }
-        try { $null = Complete-ScriptJob -Job $job -Status $jobStatus -ExitCode $exitCode -Summary $summary }
-        catch {
+    finally {
+        if ($jobStartFailed) { $exitCode = 1 }
+        if ($jobErrors.Count) {
             $exitCode = 1
-            Write-Warning ('Health job could not be completed and may remain open ({0}).' -f $_.Exception.GetBaseException().GetType().Name)
+            $summary += '; job items are incomplete'
+        }
+        if ($job) {
+            $jobStatus = if ($exitCode -eq 0) { 'success' } else { 'failed' }
+            try { $null = Complete-ScriptJob -Job $job -Status $jobStatus -ExitCode $exitCode -Summary $summary }
+            catch {
+                $exitCode = 1
+                Write-Warning -WarningAction Continue ('Health job could not be completed and may remain open ({0}).' -f $_.Exception.GetBaseException().GetType().Name)
+            }
         }
     }
-    # The job is already final. Optional cleanup and the pause never change its outcome.
-    if ($store) {
+    # The job is final. Optional cleanup and the pause never change its outcome.
+    if ($job) {
         try { $null = Remove-JobHistory -Store $store -Days 90 }
-        catch { Write-Warning ('Health job history cleanup failed ({0}).' -f $_.Exception.GetBaseException().GetType().Name) }
+        catch { Write-Warning -WarningAction Continue ('Health job history cleanup failed ({0}).' -f $_.Exception.GetBaseException().GetType().Name) }
     }
     if ($PauseAtEnd) {
         try { $null = Read-Host 'Enter' }
-        catch { Write-Warning 'Pause unavailable in this session.' }
+        catch { Write-Warning -WarningAction Continue 'Pause unavailable in this session.' }
     }
 }
 exit $exitCode

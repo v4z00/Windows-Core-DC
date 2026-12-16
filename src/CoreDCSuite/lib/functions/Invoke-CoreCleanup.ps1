@@ -60,7 +60,7 @@ function Invoke-CoreCleanup {
                         $performed++
                         if ($process.ExitCode -eq 3010) {
                             $restartRequired = $true
-                            Write-Warning ("DISM abgeschlossen; Neustart erforderlich, aber nicht ausgeloest. " +
+                            Write-Warning -WarningAction Continue ("DISM abgeschlossen; Neustart erforderlich, aber nicht ausgeloest. " +
                                 "Ziel: $([Environment]::MachineName). Grund: Komponentenbereinigung (DISM 3010). " +
                                 'Unterbrechung: Dieser Domaenencontroller ist bis zum abgeschlossenen Start nicht erreichbar. ' +
                                 'Verschluesselte Laufwerke danach gegebenenfalls von Hand entsperren. Neustart gesondert freigeben lassen.')

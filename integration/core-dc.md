@@ -32,6 +32,9 @@ defaults to hiding the separate logon health window. Each DC can read its own in
 `Health.RequireReplicationPartners` and `Health.MaxReplicationAgeMinutes` control
 missing and stale partner evidence. The probe reads AD and never initiates replication.
 
+If the job store cannot be opened, Health still runs all checks and writes the snapshot,
+then exits with 1. No job is recorded for that run.
+
 If the snapshot or a job item cannot be written, Health exits with 1 and completes the
 job as `failed`. The previous snapshot stays unchanged when its replacement fails. A
 snapshot describes the AD checks only, so it can be `success` while the job reports a

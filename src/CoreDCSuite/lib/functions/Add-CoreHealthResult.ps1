@@ -8,7 +8,7 @@
         try { $null = Set-JobItem -Job $Job -Item $Name -Status $Status -Message $Message }
         catch {
             $JobErrors.Add($_.Exception.GetBaseException().GetType().Name)
-            Write-Warning ('Health job items could not be recorded ({0}).' -f $JobErrors[0])
+            Write-Warning -WarningAction Continue ('Health job items could not be recorded ({0}).' -f $JobErrors[0])
         }
     }
 }

@@ -1,4 +1,4 @@
-param([string]$Suite,[string]$Directory,[string]$Mode)
+param([string]$Suite,[string]$Directory,[string]$Mode,[switch]$StopOnWarning)
 $ErrorActionPreference='Stop'
 $config=[IO.File]::ReadAllText((Join-Path $Suite 'config/settings.example.json'))|ConvertFrom-Json
 $config.Environment.DriveLetter='C'
@@ -71,8 +71,17 @@ function Get-WinEvent {
     [pscustomobject]@{Id = 2213; Message = 'private-event-body'}
 }
 $calls = New-Object 'System.Collections.Generic.List[object]'
-function New-JobStore { param($Database, $Sqlite) @{ Source = 'fixture' } }
-function Start-ScriptJob { param($Store, $Name) $calls.Add(@{ Name = 'start' }); @{ Store = $Store; RunId = 'fixture-run' } }
+function New-JobStore {
+    param($Database, $Sqlite)
+    if ($Mode -eq 'job-open-failure') { throw 'private-open-error' }
+    @{ Source = 'fixture' }
+}
+function Start-ScriptJob {
+    param($Store, $Name)
+    $calls.Add(@{ Name = 'start' })
+    if ($Mode -eq 'job-start-failure') { throw 'private-start-error' }
+    @{ Store = $Store; RunId = 'fixture-run' }
+}
 function Set-JobItem {
     param($Job, $Item, $Status, $Message)
     $calls.Add(@{ Name = 'item'; Status = $Status })
@@ -101,14 +110,20 @@ if ($Mode -eq 'snapshot-failure-job') {
         Set-Alias -Name Write-AtomicText -Value Stop-FixtureWrite
     }
 }
-try { $output = @(& (Join-Path $Suite 'Ad-Health.ps1') -ConfigPath $configPath -PauseAtEnd:($Mode -eq 'job-pause-failure') *>&1) }
+$options = @{ ConfigPath = $configPath; PauseAtEnd = $Mode -eq 'job-pause-failure' }
+if ($StopOnWarning) { $options.WarningAction = 'Stop' }
+try { $output = @(& (Join-Path $Suite 'Ad-Health.ps1') @options *>&1) }
 finally { if ($lock) { $lock.Dispose() } }
 $code=$LASTEXITCODE
 $text = $output -join "`n"
 $output | ForEach-Object { Write-Host $_ }
 if ($text -match 'private-') { throw 'Unsanitized error detail' }
 if (-not $jobMode -and $calls.Count) { throw 'Job store used without integration' }
-if ($jobMode) {
+if ($Mode -in 'job-open-failure', 'job-start-failure') {
+    if (@($calls | Where-Object Name -ne 'start').Count) { throw 'Store used without a started job' }
+    if ($code -ne 1) { throw "Unexpected exit code $code" }
+    if ($text -notmatch 'job could not be started') { throw 'Missing store warning' }
+} elseif ($jobMode) {
     $completed = @($calls | Where-Object Name -eq 'complete')
     if ($completed.Count -ne 1) { throw "Expected one completion attempt, got $($completed.Count)" }
     $green = $Mode -in 'job-healthy', 'job-history-failure', 'job-completion-failure', 'job-pause-failure'
@@ -148,6 +163,7 @@ if ($jobMode -and $Mode -ne 'job-dns-failure') {
  if ($code -ne 0 -or $snapshot.status -ne 'success') {throw 'Healthy fixture did not succeed'}
 } else {if ($code -eq 0 -or $snapshot.status -ne 'failed') {throw 'Incomplete evidence was reported green'}}
 if ($snapshot.schema -ne 1 -or $snapshot.checks.Count -lt 5 -or -not $snapshot.updated_utc) {throw 'Invalid health snapshot'}
+if ($jobMode -and $snapshot.checks.Count -ne 11) { throw "Expected all 11 checks, got $($snapshot.checks.Count)" }
 $dfsr = @($snapshot.checks | Where-Object name -eq 'dfsr:local-event-log')
 if ($Mode -like 'dfsr-*' -and $dfsr.Count -ne 1) { throw 'Expected DFS Replication result' }
 if ($Mode -eq 'healthy' -and $dfsr.Count) { throw 'DFS Replication check must be opt-in' }

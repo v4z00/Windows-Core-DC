@@ -58,6 +58,8 @@ if ($bad.Count) {$bad|Out-String|Write-Error;exit 1}
             'dfsr-unavailable',
             'job-healthy',
             'job-dns-failure',
+            'job-open-failure',
+            'job-start-failure',
             'job-item-failure',
             'job-completion-failure',
             'job-history-failure',
