@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "3342d749b15d247ca6094c776e66d993fd49f2a38878eecbe97ab0b29fd48bb1",
+      "sha256": "7ffda95de3e87e103974b201bd686b5a500a9c39d61bbff052f48bb6b433d448",
       "mode": "0644"
     },
     ".gitignore": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "7979493953e9a63e4a613f4cff89baa3cfaf3dd1a6fc8ce6b1bd019c57118edf",
+      "sha256": "58a18c5d4fef47aea6ca25992b15d673b57022e4aa78721c9a80a2ec7e3d9fbc",
       "mode": "0644"
     },
     "LICENSE": {
@@ -43,11 +43,11 @@
       "mode": "0644"
     },
     "README.de.md": {
-      "sha256": "a6a50a0a516bbddf618a2e58d888bc7fe00a3215b8423d4546a15ee9fded975f",
+      "sha256": "5ea1af5089b62a6ecfed37dded6421b520680b26211cf654eaea8b7f5309c73a",
       "mode": "0644"
     },
     "README.md": {
-      "sha256": "712e3bcb6d513838f0de0288460107a2680e4dd5974862fcf33f178df3c36050",
+      "sha256": "8125bc102374d5c732ee5a56d108eb6f98ac06376ba01fea955849bf17a113d3",
       "mode": "0644"
     },
     "SECURITY.md": {
@@ -55,7 +55,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "0a6c8dc4148eed841498d2c2be544947a62f8f50c381b2e64bcd7ce40461cf34",
+      "sha256": "976e7492a0ab4e0e742f1c8af5c345fde0d450bfb22c01b0e40c4cf80a42cd10",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -75,7 +75,7 @@
       "mode": "0644"
     },
     "integration/core-dc.md": {
-      "sha256": "b54c24c5ddee6e06a7db7baf1ce6683087384bf40260156ca92ec7336748c47f",
+      "sha256": "511253ef2955cb9f88b74ca7c33056901dcbd6f59802b287902e044a3bb03b0b",
       "mode": "0644"
     },
     "integration/core-dc.sh": {
@@ -107,7 +107,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Health.ps1": {
-      "sha256": "774f5afe07bc5df4e867665b49f389c4f7d924d4be8c203f6acb4f6944206f78",
+      "sha256": "a34617e3d004288e33cf06d2b69d6fdc51e7bb5b1ed27437c7f0fcca73d3d501",
       "mode": "0644"
     },
     "src/CoreDCSuite/Ad-Shell.ps1": {
@@ -119,7 +119,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/Sys-Clean.ps1": {
-      "sha256": "06e256a827d7bcb78fc6b1c85efa3b403887a9b6fa58f6e2d364d8a7bd686b8e",
+      "sha256": "f9d09811c8840a5a147c2ae7befe60f1963f8e1130b0aaec81496769c001fd6b",
       "mode": "0644"
     },
     "src/CoreDCSuite/Sys-IP.ps1": {
@@ -139,11 +139,15 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Add-CoreHealthResult.ps1": {
-      "sha256": "4b85b2caa25a025a60bfc8adbf1aef4cd1a1ce7e37c6b59c3f2fa0a24a02c870",
+      "sha256": "78439e9e10debb993601e0f9770a4d639f3933572e65f7bc46937e9e80625354",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Add-CoreProtectedDirectory.ps1": {
       "sha256": "ac5ff806268a4392c9323cde0873e0eb3e1d8be5b4097f415f055d1af4e9af06",
+      "mode": "0644"
+    },
+    "src/CoreDCSuite/lib/functions/Assert-CoreNoReparseAncestor.ps1": {
+      "sha256": "71f26472f6a85dfa93a910d599f3f08693ae39cd4dbd7a734476d73252dd2342",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Assert-CoreNoReparsePoint.ps1": {
@@ -251,7 +255,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Invoke-CoreCleanup.ps1": {
-      "sha256": "e6aaafc542ca766b156f1d03de9fffb2d54bc864bd343e530df5c9b412415596",
+      "sha256": "feeb3ea745fac383bc4e281b570887ceba69e7ae84812c5d7216446e0ab38671",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Invoke-SuiteNative.ps1": {
@@ -299,7 +303,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Test-CoreCleanupCandidate.ps1": {
-      "sha256": "8ca2926c8c46d9e2b41c0c64e260f378512691c8eb9c47826377e6863e8867b9",
+      "sha256": "0ebd3a43327b3c793e7c507cfb3e5023f284bbb574ef0282043b67dbe028f1f9",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Write-AtomicText.ps1": {
@@ -327,11 +331,19 @@
       "mode": "0644"
     },
     "tests/CoreDC.Tests.ps1": {
-      "sha256": "32ccadb645b77f6e013873ceb73e2c5623bfcdc7b0552396feeb8bcb9b02d7ff",
+      "sha256": "7b472aac755c96d84e708f9e569e11263f56db4d079f86b43b8702dbc92e07bf",
+      "mode": "0644"
+    },
+    "tests/ci_negative_probe.ps1": {
+      "sha256": "be12bdcd23513dbaa5960566512a522a9bcf95015382b090b60b718314292f52",
+      "mode": "0644"
+    },
+    "tests/cleanup_fixture.ps1": {
+      "sha256": "ff9a91f156aec69e9da4ce9a0cedb69d4ee1c0f648ca2f5d677c15edc804d6cd",
       "mode": "0644"
     },
     "tests/health_fixture.ps1": {
-      "sha256": "0a4b512e52ffbe82e0e421448cbf2037436a6fd24d9a36a6be29af7d72a95243",
+      "sha256": "6e3581c3e8f8670cafccee4bd98533667e4eb22b0b5eb2fa778e28833a270326",
       "mode": "0644"
     },
     "tests/pester/ADAccountActions.Tests.ps1": {
@@ -343,11 +355,11 @@
       "mode": "0644"
     },
     "tests/pester/SecretAndCleanup.Tests.ps1": {
-      "sha256": "13e09d1666490d524c1e03505fd1802f18abe530c959b000256a86a79759035e",
+      "sha256": "b80b7cb60b56168a77a0a63b28acd9c009f23de1ca3d79e70cd08939caebc097",
       "mode": "0644"
     },
     "tests/test_core_suite.py": {
-      "sha256": "6f8081622b70cf69ab37502489c8fa5ac1cc79965bed629157c17801a1a985e7",
+      "sha256": "684fe664f03e006515a9de9121c6967d1fad9e7cd9baa1c617ac3f7ac925a36c",
       "mode": "0644"
     },
     "tests/test_hardening_structure.py": {

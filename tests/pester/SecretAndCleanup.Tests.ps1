@@ -204,4 +204,24 @@ Describe 'Confirmed cleanup' {
         Test-Path -LiteralPath $script:files[0].FullName | Should -BeTrue
         ($script:events[1] | ConvertFrom-Json).Result | Should -Be 'PartiallySucceeded: 1'
     }
+
+    It 'keeps files when an ancestor becomes a link after selection' {
+        $parent = Join-Path $script:root 'parent'
+        $moved = Join-Path $script:root 'moved'
+        $target = (New-Item -ItemType Directory -Path (Join-Path $parent 'target')).FullName
+        $path = Join-Path $target 'old.tmp'
+        Set-Content -LiteralPath $path -Value 'fixture'
+        (Get-Item -LiteralPath $path).LastWriteTime = (Get-Date).AddDays(-30)
+        $action = [pscustomobject]@{
+            Kind = 'CleanFiles'; Target = $target; Label = 'files'; Files = @(Get-Item -LiteralPath $path); Cutoff = (Get-Date).AddDays(-7)
+        }
+        Move-Item -LiteralPath $parent -Destination $moved
+        $type = if ($env:OS -eq 'Windows_NT') { 'Junction' } else { 'SymbolicLink' }
+        $null = New-Item -ItemType $type -Path $parent -Target $moved
+        try {
+            Invoke-CoreCleanup -Actions @($action) | Should -Be 1
+            Test-Path -LiteralPath (Join-Path $moved 'target/old.tmp') | Should -BeTrue
+            ($script:events[1] | ConvertFrom-Json).Result | Should -Be 'Failed'
+        } finally { [IO.Directory]::Delete($parent) }
+    }
 }

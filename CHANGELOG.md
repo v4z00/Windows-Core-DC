@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.1.13 – Reject redirected cleanup paths and report failed health writes
+
+The cleaner rejects a directory below a junction, symlink or mounted folder.
+Previously a link above the configured directory could redirect the deletion.
+**Upgrade:** replace such paths in `Cleanup` with their physical location.
+
+The cleaner runs DISM with `/NoRestart`. Exit code 3010 is reported as a required
+restart that needs separate approval and is audited as `SucceededRestartRequired`.
+
+Health exits with 1 and completes its job as `failed` when the snapshot or a job item
+cannot be written. A failed replacement keeps the previous snapshot. If the job store
+cannot be opened, all checks still run and reach the snapshot. History cleanup, the
+pause and terminating warning preferences no longer prevent the job completion.
+
+CI runs Pester in Windows PowerShell 5.1 and PowerShell 7. Refresh signed code for an
+AllSigned deployment.
+
+The controller catalog now offers a bilingual `core-dc` preview form. It requires
+an explicit inventory target and check mode. No configuration change
+is needed for the catalog update.
+
+Der Cleaner lehnt Verzeichnisse unterhalb einer Junction, eines Symlinks oder eines
+eingehängten Laufwerks ab. Bisher konnte ein solcher Link die Löschung umleiten.
+**Upgrade:** Solche Pfade unter `Cleanup` durch den physischen Pfad ersetzen.
+Der Cleaner startet DISM mit `/NoRestart`. Exitcode 3010 wird als nötiger, gesondert
+freizugebender Neustart gemeldet. Health endet mit 1 und schließt den Job als `failed`
+ab, wenn Snapshot oder Jobdetails nicht geschrieben werden können. Der vorherige
+Snapshot bleibt bei einem fehlgeschlagenen Ersetzen erhalten. Ist der Jobspeicher nicht
+erreichbar, laufen alle Prüfungen trotzdem und landen im Snapshot. Die CI führt Pester
+in Windows PowerShell 5.1 und PowerShell 7 aus. Bei AllSigned den signierten Code erneuern.
+
+Der Controller-Katalog bietet jetzt ein zweisprachiges Vorschauformular für
+`core-dc`. Es erfordert ein explizites Inventory-Ziel und den Check-Mode.
+Für die Katalogaktualisierung ist keine Konfigurationsänderung nötig.
+
 ## 0.1.12 – Harden installation, tasks and sensitive actions
 
 The native installer checks owner SIDs, write access and links on the target and

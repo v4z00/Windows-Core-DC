@@ -22,9 +22,9 @@ jobs:
           - name: Ubuntu
             container: ''
           - name: Debian 12
-            container: debian:12
+            container: public.ecr.aws/docker/library/debian@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
           - name: Debian 13
-            container: debian:13
+            container: public.ecr.aws/docker/library/debian@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2
     defaults:
       run:
         shell: bash
@@ -102,25 +102,60 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
+        shell: powershell -NoProfile -Command ". '{0}'"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Require Windows PowerShell 5.1
+        run: |
+          $version = $PSVersionTable.PSVersion
+          Write-Host "Engine: $($PSVersionTable.PSEdition) $version"
+          if ($PSVersionTable.PSEdition -ne 'Desktop' -or $version.Major -ne 5 -or $version.Minor -ne 1) {
+            throw 'Windows PowerShell 5.1 required'
+          }
+      - name: Parse suite
+        run: |
+          $sources = @(Get-ChildItem -LiteralPath src -Recurse -File |
+            Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' })
+          if (!$sources.Count) { throw 'No PowerShell sources found' }
+          foreach ($source in $sources) {
+            $tokens = $parseErrors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile(
+              $source.FullName, [ref]$tokens, [ref]$parseErrors)
+            if ($parseErrors.Count) { throw "$($source.Name): $($parseErrors | Out-String)" }
+          }
+          # PowerShell 7 syntax must be rejected by this parser.
+          $null = [System.Management.Automation.Language.Parser]::ParseInput(
+            '$value = $null ?? 1', [ref]$tokens, [ref]$parseErrors)
+          if (!$parseErrors.Count) { throw 'The parser accepted PowerShell 7 syntax' }
+      - name: Install Pester
+        run: |
+          [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+          $null = Install-PackageProvider -Name NuGet -MinimumVersion 2.8.5.201 -Scope CurrentUser -Force
+          Install-Module -Name Pester -RequiredVersion 5.7.1 -Scope CurrentUser -Repository PSGallery -Force -SkipPublisherCheck
+      - name: Pester
+        run: |
+          Import-Module Pester -RequiredVersion 5.7.1
+          Invoke-Pester -Path ./tests -CI
+      - name: Confirm that a failing assertion fails the run
+        run: ./tests/ci_negative_probe.ps1
+
+  windows-pwsh:
+    name: PowerShell 7 on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
         shell: pwsh
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - name: Parse suite with Windows PowerShell 5.1
-        shell: powershell
+      - name: Require PowerShell 7
         run: |
-          $ErrorActionPreference = 'Stop'
-          if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'Windows PowerShell 5.1 required' }
-          $sources = @(Get-ChildItem -LiteralPath src -Recurse -File |
-            Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' })
-          if (!$sources.Count) { throw 'No PowerShell sources found' }
-          foreach ($source in $sources) {
-            $tokens = $errors = $null
-            $null = [System.Management.Automation.Language.Parser]::ParseFile(
-              $source.FullName, [ref]$tokens, [ref]$errors)
-            if ($errors.Count) { throw "$($source.Name): $($errors | Out-String)" }
-          }
+          Write-Host "Engine: $($PSVersionTable.PSEdition) $($PSVersionTable.PSVersion)"
+          if ($PSVersionTable.PSEdition -ne 'Core') { throw 'PowerShell 7 required' }
       - name: Install PowerShell modules
         run: |
           Install-PSResource -Name Pester -Version 5.7.1 -Scope CurrentUser -Repository PSGallery -TrustRepository
@@ -129,6 +164,8 @@ jobs:
         run: |
           Import-Module Pester -RequiredVersion 5.7.1
           Invoke-Pester -Path ./tests -CI
+      - name: Confirm that a failing assertion fails the run
+        run: ./tests/ci_negative_probe.ps1
       - name: PSScriptAnalyzer
         run: |
           Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0

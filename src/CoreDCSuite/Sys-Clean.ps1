@@ -19,6 +19,7 @@ foreach ($target in $targets) {
     foreach ($root in @(Get-Item -Path $target.Path -ErrorAction SilentlyContinue)) {
         if (-not $root.PSIsContainer -or ($root.Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
         try {
+            Assert-CoreNoReparseAncestor -Path $root.FullName
             $cutoff = (Get-Date).AddDays(-$target.Days)
             $files = @(Get-CleanupFiles $root.FullName $cutoff)
             if (-not $files.Count) { continue }
@@ -29,7 +30,7 @@ foreach ($target in $targets) {
     }
 }
 if ($Config.Cleanup.ComponentCleanupEnabled) {
-    $argsDism = '/online /Cleanup-Image /StartComponentCleanup'
+    $argsDism = '/online /Cleanup-Image /StartComponentCleanup /NoRestart'
     $label = 'Windows-Komponentenspeicher bereinigen'
     if ($ResetBase) {
         if (-not $WhatIfPreference -and -not $PSCmdlet.ShouldContinue('Bereits installierte Updates koennen danach nicht mehr deinstalliert werden.', 'DISM /ResetBase')) { return }

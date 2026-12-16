@@ -11,7 +11,11 @@ function Test-CoreCleanupCandidate {
     $directory = $item.Directory
     while ($directory) {
         if ($directory.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
-        if ($directory.FullName.TrimEnd($separators) -eq $expected) { return $true }
+        if ($directory.FullName.TrimEnd($separators) -eq $expected) {
+            # A link above the root would redirect the deletion just the same.
+            Assert-CoreNoReparseAncestor -Path $directory.FullName
+            return $true
+        }
         $directory = $directory.Parent
     }
     return $false
