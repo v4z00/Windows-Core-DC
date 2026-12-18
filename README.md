@@ -4,7 +4,8 @@
 
 [![CI](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml/badge.svg)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml)
 
-Use the signed releases for deployments. Select `staging` explicitly when testing development changes.
+`main` is the Stable branch. Deploy a signed `vX.Y.Z` Stable tag; select a
+signed `staging/vX.Y.Z-test.N` tag explicitly for pilot testing.
 
 An interactive administration console for Windows Server Core domain controllers.
 AD administration, service state and system diagnostics share one local menu.
@@ -15,7 +16,52 @@ Released controller code is available on `main`. Validate the signed
 deployment and selected tasks on a Windows domain-controller pilot before
 wider rollout. [Changelog](CHANGELOG.md).
 
-**Install Windows Core DC:** [GitHub download, verification and rollback](INSTALL.md).
+## GitHub installer
+
+Verify `install.ps1` independently before running it in elevated Windows
+PowerShell 5.1. The installer then needs independent package trust: an SSH
+release signature or an approved manifest hash. Direct installation requires
+CoreDC 0.1.14 or newer.
+
+For SSH release signatures, use Windows OpenSSH Client with `ssh-keygen.exe -Y`
+and provision `C:\ProgramData\CoreDCSuite\release-trust`:
+
+1. Use physical directories and files. Set the owner of the CoreDC and trust
+   directories and the trust files to `SYSTEM` or `Administrators`. Protect
+   their ACLs so other accounts cannot modify or replace them, including through
+   permissions on parent directories.
+2. In `policy.json` set schema `1`, a positive `generation`, and `modules.CoreDC`
+   for `https://github.com/v4z00/Windows-Core-DC.git`. Each enabled channel
+   (`stable` or `staging`) needs `minimum`, `allowed_signers` and `revoked`.
+   Use local file names, for example `allowed_signers` for Stable,
+   `allowed_signers-staging` for Staging, and `revoked` for the revocation file
+   (empty if no keys are revoked).
+3. Before adding a public key to a signer file, run
+   `ssh-keygen.exe -lf .\release-key.pub -E sha256` and compare the fingerprint
+   with one confirmed through an independent trusted channel. Signer lines use
+   `coredc-stable namespaces="git" ssh-ed25519 <public-key-base64>` for Stable
+   and `coredc-staging` with the separate approved Staging key for Staging.
+   The Stable key does not authorize signed Staging tags.
+
+```powershell
+# Stable/default: newest eligible signed vX.Y.Z tag.
+.\install.ps1 -NoAutostart -WhatIf
+
+# Staging: replace the example with an approved, published Staging tag.
+.\install.ps1 -Tag 'staging/v0.1.15-test.1' -NoAutostart -WhatIf
+
+# Hash-based trust: use an approved commit and an independently approved digest.
+$commit = Read-Host 'Approved full commit ID (40 hex characters)'
+$manifestHash = Read-Host 'Approved SHA-256 of SHA256SUMS.json (64 hex characters)'
+.\install.ps1 -Commit $commit -ManifestSha256 $manifestHash -NoAutostart -WhatIf
+```
+
+Direct installation with `-Tag staging/...` always requires a valid Staging
+signature. If you also supply `-ManifestSha256`, both checks must pass. Only
+`-PrepareOnly` can stage a Staging package for review without verified Staging
+trust; it does not install. A branch or commit without a pin also requires
+`-PrepareOnly` and produces a warning. See the [installation guide](INSTALL.md)
+for policy examples, AllSigned and rollback.
 
 **WIP pilot task** · [Verify DFS Replication events and reporting through Checkmk](integration/core-dc.md#dfsr-pilot).
 

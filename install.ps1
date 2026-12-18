@@ -1,10 +1,10 @@
 #Requires -Version 5.1
 #Requires -RunAsAdministrator
-[CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Branch')]
+[CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Latest')]
 param(
     [Parameter(ParameterSetName = 'Branch')]
     [ValidatePattern('\A[A-Za-z0-9][A-Za-z0-9._/-]*\z')]
-    [string]$Branch = 'main',
+    [string]$Branch,
     [Parameter(Mandatory, ParameterSetName = 'Tag')]
     [ValidatePattern('\A[A-Za-z0-9][A-Za-z0-9._/-]*\z')]
     [string]$Tag,
@@ -24,6 +24,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$releaseOrigin = 'https://github.com/v4z00/windows-core-dc.git'
+$releaseHelp = 'See https://github.com/v4z00/Windows-Core-DC/blob/main/INSTALL.md for release trust and the independent -ManifestSha256 alternative.'
+$bootstrapMinimum = '0.1.14'
+$utf8 = [Text.UTF8Encoding]::new($false, $true)
+$versionPattern = '(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)'
+$sshArmor = '-----BEGIN SSH SIGNATURE-----\n(?:[A-Za-z0-9+/=]+\n)+-----END SSH SIGNATURE-----\n?\z'
 
 function Initialize-CoreStageDirectory {
     param([string]$Path)
@@ -50,7 +56,7 @@ function Initialize-CoreStageDirectory {
 }
 
 function Save-CoreGitHubFile {
-    param($Client, [uri]$Uri, [string]$Accept, [string]$Path, [securestring]$Token)
+    param($Client, [uri]$Uri, [string]$Accept, [string]$Path, [securestring]$Token, [switch]$AllowNotFound)
 
     # Never attach the credential to a raw-content host, a redirect or a client-wide header.
     if ($Uri.Scheme -cne 'https' -or
@@ -68,6 +74,8 @@ function Save-CoreGitHubFile {
             try {
                 $request.Headers.Authorization = [Net.Http.Headers.AuthenticationHeaderValue]::new(
                     'Bearer', [Runtime.InteropServices.Marshal]::PtrToStringBSTR($secret))
+            } catch {
+                throw 'GitHub authorization could not be initialized.'
             } finally {
                 [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($secret)
             }
@@ -77,6 +85,7 @@ function Save-CoreGitHubFile {
         } catch {
             throw 'GitHub download failed. Check HTTPS connectivity and response size.'
         }
+        if ($AllowNotFound -and [int]$response.StatusCode -eq 404) { return }
         if (-not $response.IsSuccessStatusCode) {
             throw ('GitHub download refused (HTTP {0}); redirects are disabled.' -f [int]$response.StatusCode)
         }
@@ -86,6 +95,300 @@ function Save-CoreGitHubFile {
         $request.Dispose()
         if ($response) { $response.Dispose() }
     }
+}
+
+function Get-CoreGitHubJson {
+    param($Client, [string]$Uri, [string]$Stage, [securestring]$Token, [switch]$AllowNotFound)
+
+    $path = Join-Path $Stage 'github-response.json'
+    try {
+        Save-CoreGitHubFile -Client $Client -Uri $Uri -Accept 'application/vnd.github+json' -Path $path `
+            -Token $Token -AllowNotFound:$AllowNotFound
+        if ([IO.File]::Exists($path)) {
+            # Keep GitHub timestamps as strings when this option is available (PowerShell 7.5+).
+            $options = @{}
+            if ((Get-Command ConvertFrom-Json).Parameters.ContainsKey('DateKind')) { $options.DateKind = 'String' }
+            try {
+                $json = [Text.UTF8Encoding]::new($false, $true).GetString([IO.File]::ReadAllBytes($path))
+                return (ConvertFrom-Json -InputObject $json @options)
+            } catch {
+                throw 'GitHub returned invalid JSON metadata.'
+            }
+        }
+    } finally {
+        [IO.File]::Delete($path)
+    }
+}
+
+function Get-CoreVersionKey {
+    param([string]$Version, [string]$Sequence = '0')
+
+    return ((@($Version.Split('.')) + $Sequence | ForEach-Object { $_.PadLeft(70, '0') }) -join '.')
+}
+
+function Get-CoreReleaseTag {
+    param([string]$Name)
+
+    if ($Name.Length -ge 70) { return }
+    if ($Name -cmatch "\Av(?<version>$versionPattern)\z") {
+        $version = $Matches.version
+        $channel = 'stable'
+        $sequence = '0'
+    } elseif ($Name -cmatch "\Astaging/v(?<version>$versionPattern)-test\.(?<sequence>[1-9][0-9]*)\z") {
+        $version = $Matches.version
+        $channel = 'staging'
+        $sequence = $Matches.sequence
+    } else {
+        return
+    }
+    return [pscustomobject]@{ Tag = $Name; Version = $version; Channel = $channel; Key = Get-CoreVersionKey $version $sequence }
+}
+
+function Assert-CoreTrustAcl {
+    param([string]$Path, [switch]$Directory, [switch]$ParentOnly)
+
+    $item = Get-Item -LiteralPath $Path -Force
+    if ($item.PSIsContainer -ne $Directory.IsPresent -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw 'Release trust must use physical directories and regular files.'
+    }
+    $trusted = @('S-1-5-18', 'S-1-5-32-544')
+    if ($ParentOnly) {
+        # Windows can grant the TrustedInstaller service control of OS-managed ancestors.
+        $trusted += 'S-1-5-80-956008885-3418522649-1831038044-1853292631-2271478464'
+    }
+    $acl = Get-Acl -LiteralPath $Path
+    if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -notin $trusted) {
+        throw 'Release trust or an OS-managed ancestor has an unexpected owner.'
+    }
+    $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0)
+    if ($null -eq $descriptor.DiscretionaryAcl) { throw 'Release trust has an unrestricted ACL.' }
+
+    # Include delete, write attributes, write ACL/owner and the generic write/all bits.
+    $writeMask = 0x500D0156
+    if ($ParentOnly) { $writeMask = 0x500D0040 } # Deletion or security changes on OS-managed ancestors
+    foreach ($ace in $descriptor.DiscretionaryAcl) {
+        if ($ace -isnot [Security.AccessControl.QualifiedAce]) {
+            throw 'Release trust has an unsupported ACL.'
+        }
+        if ($ace.AceQualifier -eq 'AccessAllowed' -and
+            -not ($ace.AceFlags -band [Security.AccessControl.AceFlags]::InheritOnly) -and
+            ($ace.AccessMask -band $writeMask) -and $ace.SecurityIdentifier.Value -notin $trusted) {
+            throw 'Release trust ACL permits changes by an untrusted account.'
+        }
+    }
+    if (-not $Directory) { return $item }
+}
+
+function Get-CoreTrustRule {
+    param([string]$TrustDirectory, [string]$Channel)
+
+    $trustParent = Split-Path -Parent $TrustDirectory
+    $programData = Split-Path -Parent $trustParent
+    for ($ancestor = [IO.DirectoryInfo]::new($programData); $ancestor; $ancestor = $ancestor.Parent) {
+        Assert-CoreTrustAcl $ancestor.FullName -Directory -ParentOnly
+    }
+    Assert-CoreTrustAcl $trustParent -Directory
+    Assert-CoreTrustAcl $TrustDirectory -Directory
+    $policy = Assert-CoreTrustAcl (Join-Path $TrustDirectory 'policy.json')
+    if ($policy.Length -gt 256KB) { throw 'Release trust policy is too large.' }
+    $data = ConvertFrom-Json -InputObject ($utf8.GetString([IO.File]::ReadAllBytes($policy.FullName)))
+    $module = $data.modules.CoreDC
+    $rule = $module.$Channel
+    $minimum = Get-CoreReleaseTag $rule.minimum
+    if (($data.schema -isnot [int] -and $data.schema -isnot [long]) -or $data.schema -ne 1 -or
+        ($data.generation -isnot [int] -and $data.generation -isnot [long]) -or $data.generation -lt 1 -or
+        ($module.url -ine $releaseOrigin -and $module.url -ine $releaseOrigin.Substring(0, $releaseOrigin.Length - 4)) -or
+        $null -eq $minimum -or $minimum.Channel -cne $Channel) {
+        throw 'Invalid CoreDC release trust policy.'
+    }
+    foreach ($name in @($rule.allowed_signers, $rule.revoked)) {
+        if ($name -isnot [string] -or $name -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9._-]{0,100}\z' -or
+            $name.EndsWith('.') -or $name -match '\A(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\.|\z)') {
+            throw 'Invalid release trust policy filename.'
+        }
+    }
+    $signers = Assert-CoreTrustAcl (Join-Path $TrustDirectory $rule.allowed_signers)
+    $revoked = Assert-CoreTrustAcl (Join-Path $TrustDirectory $rule.revoked)
+    if ($signers.Length -eq 0 -or $signers.Length -gt 256KB -or $revoked.Length -gt 1MB) {
+        throw 'Invalid CoreDC signer or revocation file size.'
+    }
+    $principal = "coredc-$Channel"
+    # OpenSSH supports principal globs. Require the exact channel identity for each key.
+    $lines = [IO.File]::ReadAllLines($signers.FullName, $utf8)
+    foreach ($line in $lines) {
+        if ($line -notmatch '\A\s*(?:#|\z)' -and $line -cnotmatch "\A[ \t]*$principal[ \t]+") {
+            throw 'Release signer entries must use the exact principal for their channel.'
+        }
+    }
+    return [pscustomobject]@{
+        Principal = $principal
+        Signers = $signers.FullName
+        Revoked = if ($revoked.Length) { $revoked.FullName }
+        Minimum = $minimum.Key
+    }
+}
+
+function Test-CoreTagObjectId {
+    param($Hasher, [string]$ObjectId, [string]$Payload, [string]$Signature)
+
+    $body = $Payload + $Signature
+    $length = $utf8.GetByteCount($body)
+    if ($length -gt 16KB) { return $false }
+    $bytes = $utf8.GetBytes("tag $length`0$body")
+    $actual = [BitConverter]::ToString($Hasher.ComputeHash($bytes)).Replace('-', '')
+    return $actual -ieq $ObjectId
+}
+
+function Get-CoreSignedTagObject {
+    param($Object, $Release, [string]$ObjectId)
+
+    $commit = $Object.object.sha
+    if ($Object.sha -cne $ObjectId -or $Object.object.type -cne 'commit' -or
+        $commit -cnotmatch '\A[0-9a-f]{40}\z' -or $Object.tag -cne $Release.Tag) {
+        throw [IO.InvalidDataException]::new('The annotated tag response does not match the requested release.')
+    }
+    $payload = $Object.verification.payload
+    $message = $Object.message
+    $signature = $Object.verification.signature
+    if ($null -eq $payload -and $message -is [string] -and $message -cmatch $sshArmor) {
+        # GitHub can leave the verification fields null and include SSH armor in message.
+        $signature = $Matches[0]
+        $message = $message.Substring(0, $message.Length - $signature.Length)
+    }
+    if ($signature -isnot [string] -or $signature -cnotmatch ("\A" + $sshArmor)) {
+        throw [IO.InvalidDataException]::new('The annotated release tag has no SSH signature.')
+    }
+    $signatures = @($signature)
+    if (-not $signature.EndsWith("`n")) { $signatures += "$signature`n" }
+    $matched = $false
+    $hasher = [Security.Cryptography.SHA1]::Create() # Git object identity; OpenSSH supplies authentication.
+    try {
+        if ($payload -is [string]) {
+            foreach ($armor in $signatures) {
+                if (Test-CoreTagObjectId -Hasher $hasher -ObjectId $ObjectId -Payload $payload -Signature $armor) {
+                    $matched = $true
+                    break
+                }
+            }
+        } elseif ($null -eq $payload -and $message -is [string] -and
+            $message.Length + $signature.Length -le 16KB -and
+            $Object.tagger.name -cmatch '\A[^<>\r\n\x00]+\z' -and $Object.tagger.email -cmatch '\A[^<>\r\n\x00]*\z') {
+            # GitHub returns an ISO timestamp without the original Git timezone.
+            # Recover it only by matching exact framed bytes to the ref's object ID.
+            $date = [DateTimeOffset]::MinValue
+            if ([DateTimeOffset]::TryParse(
+                    [string]$Object.tagger.date, [Globalization.CultureInfo]::InvariantCulture,
+                    [Globalization.DateTimeStyles]::AssumeUniversal, [ref]$date)) {
+                $epoch = $date.ToUnixTimeSeconds()
+                $identity = "$($Object.tagger.name) <$($Object.tagger.email)>"
+                $header = "object $commit`ntype commit`ntag $($Release.Tag)`ntagger $identity $epoch"
+                if (-not $message.EndsWith("`n")) { $message += "`n" }
+                :offsets for ($offset = 0; $offset -lt 24 * 60; $offset++) {
+                    $digits = '{0:00}{1:00}' -f [Math]::Floor($offset / 60), ($offset % 60)
+                    foreach ($zone in @("+$digits", "-$digits")) {
+                        $payload = "$header $zone`n`n$message"
+                        foreach ($armor in $signatures) {
+                            if (Test-CoreTagObjectId -Hasher $hasher -ObjectId $ObjectId -Payload $payload -Signature $armor) {
+                                $matched = $true
+                                break offsets
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    } finally {
+        $hasher.Dispose()
+    }
+    if (-not $matched) { throw [IO.InvalidDataException]::new('The signed tag bytes do not match the Git tag object ID.') }
+    $headerPattern = '\Aobject ' + $commit + '\ntype commit\ntag ' + [regex]::Escape($Release.Tag) +
+        '\ntagger [^<>\r\n\x00]+ <[^<>\r\n\x00]*> -?[0-9]+ [+-][0-9]{4}\n\n'
+    $headerMatch = [regex]::Match($payload, $headerPattern)
+    if (-not $headerMatch.Success) { throw [IO.InvalidDataException]::new('The signed Git headers do not bind the exact commit and tag.') }
+    $message = $payload.Substring($headerMatch.Length)
+    $ws = '[ \t\r\n]*'
+    $pair = '"(?:schema|module|origin|channel|tag)"' + $ws + ':' + $ws + '"[^"\\\x00-\x1f]*"'
+    if ($message -cnotmatch "\A${ws}\{${ws}${pair}(?:${ws},${ws}${pair}){4}${ws}\}${ws}\z") {
+        throw [IO.InvalidDataException]::new('The signed release tag must contain the five CoreDC metadata fields.')
+    }
+    $metadata = ConvertFrom-Json -InputObject $message
+    if ($metadata.schema -cne 'ansible-controller-release-v1' -or $metadata.module -cne 'CoreDC' -or
+        $metadata.origin -cne $releaseOrigin -or $metadata.channel -cne $Release.Channel -or $metadata.tag -cne $Release.Tag) {
+        throw [IO.InvalidDataException]::new('The signed release metadata does not match CoreDC, its origin, channel and tag.')
+    }
+    return [pscustomobject]@{ Commit = $commit; Payload = $payload; Signature = $armor }
+}
+
+function Invoke-CoreSshKeygen {
+    param([string]$Executable, [string]$Arguments, [string]$Payload)
+
+    $start = [Diagnostics.ProcessStartInfo]::new($Executable, $Arguments)
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardInput = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        # Write the exact bytes, without PowerShell's native pipeline encoding or added newline.
+        $inputBytes = $utf8.GetBytes($Payload)
+        $stdin = $process.StandardInput.BaseStream
+        if ($inputBytes.Length) { $stdin.Write($inputBytes, 0, $inputBytes.Length) }
+        $stdin.Close()
+        if (-not $process.WaitForExit(15000)) {
+            $process.Kill()
+            throw 'Windows OpenSSH ssh-keygen timed out.'
+        }
+        return [pscustomobject]@{
+            ExitCode = $process.ExitCode
+            Text = $stdout.GetAwaiter().GetResult() + "`n" + $stderr.GetAwaiter().GetResult()
+        }
+    } finally {
+        $process.Dispose()
+    }
+}
+
+function Get-CoreSshKeygen {
+    # Use only the Windows OpenSSH executable from the OS, regardless of PATH.
+    $system = [Environment]::GetFolderPath('System')
+    if (-not [Environment]::Is64BitProcess -and [Environment]::Is64BitOperatingSystem) {
+        $system = Join-Path (Split-Path -Parent $system) 'Sysnative'
+    }
+    if (-not $system) { return }
+    $ssh = Join-Path (Join-Path $system 'OpenSSH') 'ssh-keygen.exe'
+    $verifyUsage = '(?m)\bssh-keygen(?:\.exe)?"?[ \t]+-Y[ \t]+verify(?:[ \t]|\r?$)'
+    if ((Test-Path -LiteralPath $ssh -PathType Leaf) -and
+        (Invoke-CoreSshKeygen -Executable $ssh -Arguments '-Y' -Payload '').Text -match $verifyUsage) {
+        return $ssh
+    }
+}
+
+function Resolve-CoreSignedRelease {
+    param($Client, [string]$RepoApi, $Release, [string]$Stage, [securestring]$Token, [string]$Ssh, $Trust)
+
+    $tag = $Release.Tag
+    if ([string]::CompareOrdinal($Release.Key, $Trust.Minimum) -lt 0) {
+        throw [IO.InvalidDataException]::new('The release tag is below the local policy minimum.')
+    }
+    $tagPath = (($tag -split '/' | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/')
+    $ref = Get-CoreGitHubJson -Client $Client -Uri "$RepoApi/git/refs/tags/$tagPath" -Stage $Stage -Token $Token -AllowNotFound
+    $objectId = $ref.object.sha
+    if ($ref.ref -cne "refs/tags/$tag" -or $ref.object.type -cne 'tag' -or $objectId -cnotmatch '\A[0-9a-f]{40}\z') {
+        throw [IO.InvalidDataException]::new('The release requires an exact annotated Git tag reference.')
+    }
+    $object = Get-CoreGitHubJson -Client $Client -Uri "$RepoApi/git/tags/$objectId" -Stage $Stage -Token $Token -AllowNotFound
+    $signed = Get-CoreSignedTagObject -Object $object -Release $Release -ObjectId $objectId
+    $signaturePath = Join-Path $Stage 'release-tag.sig'
+    [IO.File]::WriteAllText($signaturePath, $signed.Signature, $utf8)
+    $arguments = '-Y verify -n git -I {0} -f "{1}" -s "{2}"' -f $Trust.Principal, $Trust.Signers, $signaturePath
+    if ($Trust.Revoked) { $arguments += ' -r "{0}"' -f $Trust.Revoked }
+    $result = Invoke-CoreSshKeygen -Executable $Ssh -Arguments $arguments -Payload $signed.Payload
+    if ($result.ExitCode -ne 0 -or $result.Text -cnotmatch ' (SHA256:[A-Za-z0-9+/]+)\r?(?:\n|\z)') {
+        throw [IO.InvalidDataException]::new('The release SSH signature is invalid, revoked or untrusted for its channel.')
+    }
+    return [pscustomobject]@{ Commit = $signed.Commit; Fingerprint = $Matches[1] }
 }
 
 function Get-CoreSuiteFileMap {
@@ -122,12 +425,12 @@ function Get-CoreSuiteFileMap {
 }
 
 function Save-CoreSuite {
-    param($Client, [string]$RepoApi, [string]$Ref, [string]$Stage, [securestring]$Token, [string]$ExpectedHash)
+    param($Client, [string]$RepoApi, [string]$Ref, [string]$Stage, [securestring]$Token,
+        [string]$ExpectedHash, [string]$VerifiedCommit)
 
-    $resolvedPath = Join-Path $Stage 'commit.json'
+    if ($VerifiedCommit) { $Ref = $VerifiedCommit }
     $encodedRef = [uri]::EscapeDataString($Ref)
-    Save-CoreGitHubFile $Client "$RepoApi/commits/$encodedRef" 'application/vnd.github+json' $resolvedPath $Token
-    $sha = (Get-Content -LiteralPath $resolvedPath -Raw -Encoding UTF8 | ConvertFrom-Json).sha
+    $sha = (Get-CoreGitHubJson -Client $Client -Uri "$RepoApi/commits/$encodedRef" -Stage $Stage -Token $Token).sha
     if ($sha -cnotmatch '\A[0-9a-f]{40}\z' -or ($Ref -match '\A[0-9a-f]{40}\z' -and $sha -ne $Ref)) {
         throw 'GitHub did not resolve the requested commit.'
     }
@@ -135,17 +438,22 @@ function Save-CoreSuite {
     $source = if ($Token) { "$RepoApi/contents" } else { "https://raw.githubusercontent.com/v4z00/Windows-Core-DC/$sha" }
     $suffix = if ($Token) { "?ref=$sha" } else { '' }
     $manifestPath = Join-Path $Stage 'SHA256SUMS.json'
-    Save-CoreGitHubFile $Client "$source/SHA256SUMS.json$suffix" $accept $manifestPath $Token
+    Save-CoreGitHubFile -Client $Client -Uri "$source/SHA256SUMS.json$suffix" -Accept $accept -Path $manifestPath -Token $Token
     $manifestHash = (Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash
     if ($ExpectedHash -and $ExpectedHash -ne $manifestHash) {
         throw 'CoreDC manifest SHA-256 does not match the trusted digest.'
     }
-    $files = Get-CoreSuiteFileMap (Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json)
+    try {
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    } catch {
+        throw 'Invalid CoreDC SHA-256 manifest JSON.'
+    }
+    $files = Get-CoreSuiteFileMap $manifest
     foreach ($name in ($files.Keys | Sort-Object)) {
         $relative = if ($name -eq 'VERSION.txt') { $name } else { "src/CoreDCSuite/$name" }
         $destination = Join-Path $Stage $relative
         $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $destination))
-        Save-CoreGitHubFile $Client "$source/$relative$suffix" $accept $destination $Token
+        Save-CoreGitHubFile -Client $Client -Uri "$source/$relative$suffix" -Accept $accept -Path $destination -Token $Token
         if ((Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash -ne $files[$name]) {
             throw "CoreDC file SHA-256 mismatch: $relative"
         }
@@ -157,14 +465,27 @@ if ($env:OS -ne 'Windows_NT') { throw 'Windows is required.' }
 if ($env:CORE_DC_CONFIG -and -not $PrepareOnly) {
     throw 'Use -PrepareOnly and the native installer when CORE_DC_CONFIG is configured.'
 }
-$ref = switch ($PSCmdlet.ParameterSetName) {
-    Tag { "refs/tags/$Tag" }
-    Version { "refs/tags/v$Version" }
-    Commit { $Commit.ToLowerInvariant() }
-    default { "refs/heads/$Branch" }
+$selection = $PSCmdlet.ParameterSetName
+if ($selection -in @('Branch', 'Commit') -and -not ($ManifestSha256 -or $PrepareOnly)) {
+    throw "Use -ManifestSha256 or -PrepareOnly with -Branch or -Commit. $releaseHelp"
 }
+$ref = switch ($PSCmdlet.ParameterSetName) {
+    Branch { "refs/heads/$Branch" }
+    Commit { $Commit.ToLowerInvariant() }
+}
+$release = switch ($selection) {
+    Tag { Get-CoreReleaseTag $Tag }
+    Version { Get-CoreReleaseTag "v$Version" }
+}
+if ($selection -in @('Tag', 'Version') -and -not $release) {
+    throw "Use a stable vX.Y.Z tag or a staging/vX.Y.Z-test.N tag. $releaseHelp"
+}
+$requiresStagingSignature = $release.Channel -ceq 'staging' -and -not $PrepareOnly
 
-$stage = Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) ('CoreDC-package-' + [guid]::NewGuid().ToString('N'))
+$programData = [Environment]::GetFolderPath('CommonApplicationData')
+$stage = Join-Path $programData ('CoreDC-package-' + [guid]::NewGuid().ToString('N'))
+$trustDirectory = Join-Path $programData 'CoreDCSuite/release-trust'
+$minimumKey = Get-CoreVersionKey $bootstrapMinimum
 $keepStage = $false
 $stageCreated = $false
 try {
@@ -183,25 +504,78 @@ try {
             $token = Read-Host 'GitHub fine-grained token (Contents: Read-only)' -AsSecureString
             if (-not $token -or $token.Length -eq 0) { throw 'A token is required with -Private.' }
         }
-        $package = Save-CoreSuite $client 'https://api.github.com/repos/v4z00/Windows-Core-DC' $ref $stage $token $ManifestSha256
+        $repoApi = 'https://api.github.com/repos/v4z00/Windows-Core-DC'
+        $verified = $null
+        $trust = $null
+        # A pinned manifest is an additional check for Staging installation.
+        if (-not $ref -and (-not $ManifestSha256 -or $requiresStagingSignature)) {
+            $ssh = Get-CoreSshKeygen
+            $hasPolicy = Test-Path -LiteralPath (Join-Path $trustDirectory 'policy.json')
+            if ($ssh -and $hasPolicy) {
+                $channel = if ($release) { $release.Channel } else { 'stable' }
+                $trust = Get-CoreTrustRule $trustDirectory $channel
+            } elseif (-not $PrepareOnly) {
+                throw 'Windows OpenSSH with ssh-keygen -Y verify and a provisioned release trust policy are required for signed installation.'
+            }
+        }
+        if ($selection -eq 'Latest') {
+            # Matching refs returns all tags with the stable prefix. Resolve the exact ref again before verifying.
+            $refs = Get-CoreGitHubJson -Client $client -Uri "$repoApi/git/matching-refs/tags/v" -Stage $stage -Token $token
+            $candidates = foreach ($entry in $refs) {
+                if ($entry.ref -isnot [string] -or -not $entry.ref.StartsWith('refs/tags/v', [StringComparison]::Ordinal)) { continue }
+                $candidate = Get-CoreReleaseTag $entry.ref.Substring('refs/tags/'.Length)
+                if ($candidate -and ($PrepareOnly -or [string]::CompareOrdinal($candidate.Key, $minimumKey) -ge 0)) { $candidate }
+            }
+            foreach ($candidate in ($candidates | Sort-Object -Property Key -Descending)) {
+                if ($trust) {
+                    if ([string]::CompareOrdinal($candidate.Key, $trust.Minimum) -lt 0) { break }
+                    try {
+                        $verified = Resolve-CoreSignedRelease -Client $client -RepoApi $repoApi -Release $candidate `
+                            -Stage $stage -Token $token -Ssh $ssh -Trust $trust
+                    } catch [IO.InvalidDataException] {
+                        continue
+                    }
+                }
+                $release = $candidate
+                break
+            }
+            if (-not $release) { throw 'No eligible stable release tag was found.' }
+        } elseif ($trust) {
+            $verified = Resolve-CoreSignedRelease -Client $client -RepoApi $repoApi -Release $release `
+                -Stage $stage -Token $token -Ssh $ssh -Trust $trust
+        }
+        if ($release) { $ref = "refs/tags/$($release.Tag)" }
+        if (-not ($verified -or $ManifestSha256)) {
+            if (-not $PrepareOnly) { throw 'No independent release trust anchor is available.' }
+            Write-Warning "Preparing source without an independent trust anchor. Review or independently authenticate it before use. $releaseHelp"
+        }
+        $package = Save-CoreSuite -Client $client -RepoApi $repoApi -Ref $ref -Stage $stage -Token $token `
+            -ExpectedHash $ManifestSha256 -VerifiedCommit $verified.Commit
     } finally {
         if ($token) { $token.Dispose(); $token = $null }
         $client.Dispose()
     }
     $suite = Join-Path $stage 'src/CoreDCSuite'
     $resolvedVersion = (Get-Content -LiteralPath (Join-Path $stage 'VERSION.txt') -Raw -Encoding UTF8).Trim()
-    if ($resolvedVersion -notmatch '\A\d+\.\d+\.\d+\z' -or ($Version -and $resolvedVersion -ne $Version)) {
+    if ($resolvedVersion.Length -ge 70 -or $resolvedVersion -cnotmatch "\A$versionPattern\z" -or
+        ($release -and $resolvedVersion -cne $release.Version)) {
         throw 'The selected package does not match the requested version.'
     }
-    Write-Information "CoreDC $resolvedVersion, commit $($package.Commit), manifest SHA-256 $($package.ManifestSha256)" -InformationAction Continue
+    $resolvedTag = if ($release) { $release.Tag } else { '(none)' }
+    $channel = if ($release) { $release.Channel } else { '(none)' }
+    $evidence = if ($verified) { "SSH signer $($verified.Fingerprint)" }
+        elseif ($ManifestSha256) { "pinned manifest SHA-256 $($package.ManifestSha256)" }
+        else { "unanchored manifest SHA-256 $($package.ManifestSha256)" }
+    if ($verified -and $ManifestSha256) { $evidence += ", pinned manifest SHA-256 $($package.ManifestSha256)" }
+    Write-Information "CoreDC $resolvedVersion, tag $resolvedTag, commit $($package.Commit), channel $channel, $evidence" -InformationAction Continue
     if ($PrepareOnly) {
-        if ($PSCmdlet.ShouldProcess($suite, 'Keep verified CoreDC source for offline signing or review')) {
+        if ($PSCmdlet.ShouldProcess($suite, 'Keep CoreDC source for offline signing or review')) {
             $keepStage = $true
             Write-Output $suite
         }
         return
     }
-    if ([version]$resolvedVersion -lt [version]'0.1.14') {
+    if ([string]::CompareOrdinal((Get-CoreVersionKey $resolvedVersion), $minimumKey) -lt 0) {
         throw 'Use -PrepareOnly for pre-bootstrap releases and follow the native installation and backup instructions.'
     }
     if ((Get-ExecutionPolicy) -eq 'AllSigned') {
@@ -229,6 +603,10 @@ try {
             $mutex.Dispose()
         }
     }
+} catch {
+    # Keep the error and follow-up visible without dumping remote response bodies or credentials.
+    Write-Warning $releaseHelp
+    throw
 } finally {
     if ($stageCreated -and -not $keepStage) {
         Remove-Item -LiteralPath $stage -Recurse -Force -WhatIf:$false -Confirm:$false

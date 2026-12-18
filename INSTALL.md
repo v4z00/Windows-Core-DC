@@ -1,4 +1,8 @@
+[English](INSTALL.md) | [Deutsch](INSTALL.de.md)
+
 # Install Windows Core DC from GitHub
+
+[Back to README](README.md)
 
 Run [install.ps1](install.ps1) from an elevated **Windows PowerShell 5.1**
 session on the intended Windows Server Core host. It installs the standalone
@@ -6,12 +10,16 @@ suite only. For Ansible-managed hosts use the [Allgm deployment](integration/cor
 The bootstrap never starts the suite, installs Windows features, modifies AD
 or restarts the server.
 
-## Get and verify the bootstrap
+## Establish both trust anchors
 
-Use an approved copy of `install.ps1`. For the public repository, the following
-downloads it to your private temporary directory and compares it with a SHA-256
-obtained from an independently reviewed checkout or approved release record.
-Use the approved commit containing the bootstrap, rather than a mutable URL.
+1. **Trust the bootstrap before running it.** Use an approved copy of
+   `install.ps1`. For a public download, use the full approved commit and
+   compare `install.ps1` against an independently authenticated SHA-256.
+   The command below only downloads and checks the file; it does not run it.
+2. **Trust the package before installing it.** Verify a signed release tag
+   against independently provisioned release trust, or pin the package manifest
+   to an independently approved SHA-256. The bootstrap hash and manifest hash
+   are for different files. The manifest then binds the downloaded suite files.
 
 ```powershell
 $bootstrapCommit = Read-Host 'Approved full commit ID'
@@ -25,9 +33,10 @@ try {
     if ((Get-FileHash -LiteralPath $file -Algorithm SHA256 -ErrorAction Stop).Hash -ne $bootstrapHash) {
         throw 'Bootstrap SHA-256 mismatch'
     }
-    & $file -Commit $bootstrapCommit -TargetPath 'C:\CoreDCSuite' -NoAutostart
-} finally {
+    Write-Output $file
+} catch {
     if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force }
+    throw
 }
 ```
 
@@ -40,25 +49,122 @@ The same preparation route applies when existing settings require a specific
 publisher or when you use `CORE_DC_CONFIG`. If Windows blocks script execution,
 use the approved signed-copy workflow; do not change the execution policy.
 
-## Select package and target
+## Provision Windows release trust
 
-With the approved bootstrap available locally:
+On the signed-tag path, use Windows OpenSSH Client with `ssh-keygen.exe`
+support for `-Y` (SSH signatures). An SSH server is unnecessary. Use a
+trusted Windows OpenSSH installation; if `-Y` is unavailable, update the client
+before using signed tags.
 
-```powershell
-.\install.ps1 -TargetPath 'C:\CoreDCSuite' -NoAutostart -WhatIf
-.\install.ps1 -TargetPath 'C:\CoreDCSuite' -NoAutostart
+Obtain the release policy, public signing keys and revocation file through an
+independently authenticated channel. Check each public key with
+`ssh-keygen.exe -lf .\release-key.pub -E sha256` and compare the fingerprint
+against the separately confirmed value for its channel before trusting it.
+GitHub's verification badge and a key downloaded alongside the package do
+not establish local trust.
+
+Provision `C:\ProgramData\CoreDCSuite\release-trust` before running the
+installer. Use physical paths without symlinks, junctions or other reparse
+points. Set `C:\ProgramData\CoreDCSuite`, the trust directory and its files to
+an owner of `SYSTEM` or `Administrators`, with protected ACLs granting those
+identities control.
+On the files, directory and its ancestors, prevent other accounts from
+writing, changing the ACL or replacing the trust path. Inspect existing
+contents and ACLs before reusing the location.
+
+- `policy.json` (UTF-8 without BOM) maps `CoreDC` and each channel to its minimum tag, allowed
+  signers and revocation file, using file names relative to the trust directory.
+- `allowed_signers` (and a separate file for Staging if enabled) contains one
+  approved key per line, in the form
+  `coredc-stable namespaces="git" ssh-ed25519 <public-key-base64>`.
+  The installer uses the exact principal `coredc-stable` for Stable and
+  `coredc-staging` for Staging, without wildcards. Use distinct approved keys.
+- `revoked` must be provisioned; it may be empty when no keys are revoked.
+
+Example policy for both channels. Choose the minimum tags and generation for
+your approved environment; increment `generation` when replacing the policy:
+
+```json
+{
+  "schema": 1,
+  "generation": 1,
+  "modules": {
+    "CoreDC": {
+      "url": "https://github.com/v4z00/Windows-Core-DC.git",
+      "stable": {
+        "minimum": "v0.1.14",
+        "allowed_signers": "allowed_signers",
+        "revoked": "revoked"
+      },
+      "staging": {
+        "minimum": "staging/v0.1.14-test.1",
+        "allowed_signers": "allowed_signers-staging",
+        "revoked": "revoked"
+      }
+    }
+  }
+}
 ```
 
-- Omit the ref to use `main`. Supply one of `-Branch staging`, `-Tag <tag>`,
-  `-Version <X.Y.Z>` (the existing tag `vX.Y.Z`), or `-Commit <40-digit-SHA>`.
-  Branches and tags resolve to one commit before any package file is fetched.
-  Record the printed commit and manifest hash; use `-Commit` to reproduce a run.
-  A version selector requires an existing tag. Pre-bootstrap releases can be
-  prepared and reviewed with `-PrepareOnly`.
-- `-ManifestSha256 <SHA-256>` pins `SHA256SUMS.json` to a digest independently
-  obtained from the approved commit. Each suite file is compared with the
-  manifest before the native installer is called. Without the optional manifest
-  pin, the manifest is trusted as retrieved over HTTPS from the resolved commit.
+The installer checks the annotated tag with OpenSSH `ssh-keygen.exe -Y verify`
+in the `git` namespace against the channel rule,
+including the exact tag name, CoreDC repository and target commit. A missing
+or invalid signature, a revoked key or a policy mismatch prevents that tag from
+authorizing installation. For Stable, select the tag without `-ManifestSha256`
+to require SSH verification; a manifest pin can serve as the independent trust
+anchor for Stable.
+
+For publishers, the signed tag message is JSON with exactly these five fields.
+Use the lowercase `origin` spelling shown here. Set `channel` to `staging` and
+use the exact `staging/vX.Y.Z-test.N` tag in that channel:
+
+```json
+{"schema":"ansible-controller-release-v1","module":"CoreDC","origin":"https://github.com/v4z00/windows-core-dc.git","channel":"stable","tag":"v0.1.15"}
+```
+
+## Select package and target
+
+Run the independently verified local copy (named `install.ps1` in the
+examples). `main` is the Stable branch. For direct installation without a
+selector or manifest pin, the bootstrap selects the newest eligible Stable tag
+`vX.Y.Z` that passes verification. For a repeatable installation, select the
+approved signed tag explicitly. A branch name alone does not select a signed
+release. `-Version X.Y.Z` selects the same Stable tag as `-Tag vX.Y.Z`.
+Direct installation with `-Tag staging/vX.Y.Z-test.N` always requires a valid
+Staging signature, including during a `-WhatIf` preview of that installation.
+Provision the `staging` policy rule and the approved Staging key under
+`coredc-staging`; a Stable key does not satisfy this check. If you also supply
+`-ManifestSha256`, the manifest hash must match in addition to the signature.
+Only `-PrepareOnly` can stage a Staging package for review without verified
+Staging trust. It does not install the package, and any supplied manifest pin
+still has to match. Replace example tags with approved, published tags.
+
+```powershell
+# Stable: repeat without -WhatIf only after reviewing the verified preview.
+.\install.ps1 -Version 0.1.15 -TargetPath 'C:\CoreDCSuite' -NoAutostart -WhatIf
+
+# Staging: select the signed test tag explicitly.
+$stagingTag = Read-Host 'Approved tag (staging/vX.Y.Z-test.N)'
+.\install.ps1 -Tag $stagingTag -TargetPath 'C:\CoreDCSuite' -NoAutostart -WhatIf
+
+# Hash-pinned commit: use a digest from an independent approval record.
+$commit = Read-Host 'Approved full Commit ID (40 hex characters)'
+$manifestHash = Read-Host 'Approved SHA-256 of SHA256SUMS.json (64 hex characters)'
+.\install.ps1 -Commit $commit -ManifestSha256 $manifestHash -TargetPath 'C:\CoreDCSuite' -NoAutostart -WhatIf
+```
+
+- `-Branch main`, an explicitly selected `-Branch staging`, and `-Commit`
+  require `-ManifestSha256` for direct installation. Without a trusted pin, use
+  `-PrepareOnly` for review only: the installer warns that package trust is
+  unverified. `-WhatIf` does not replace the required pin. Do not treat the
+  digest printed by an unpinned run as independent approval.
+- The output reports the package version, tag, commit, channel and trust
+  evidence for the checks performed: the SSH signer fingerprint and/or the
+  pinned manifest SHA-256. A
+  preparation-only run without independent trust labels the manifest hash as
+  unanchored. Branch and commit runs have no release tag or channel. CoreDC
+  versions below `0.1.14` can be prepared for review but cannot be installed
+  directly by the GitHub bootstrap.
 - `-TargetPath` defaults to `C:\CoreDCSuite`. Use a local fixed-drive directory
   under trusted ownership (see [path checks](README.md#installer-path-checks)).
   On first installation the example becomes your initial `config\settings.json`;
@@ -67,12 +173,13 @@ With the approved bootstrap available locally:
 - `-NoAutostart` leaves HKCU Run unchanged. Otherwise the native installer
   configures the interactive Run entry for the current administrator. For the
   first run, leave autostart off until you have reviewed the settings.
-- `-WhatIf` fetches and verifies the package in temporary storage and skips
-  installation. `-PrepareOnly` instead retains the verified package in a
+- `-WhatIf` checks the package in temporary storage and skips installation.
+  `-PrepareOnly` retains the package for review or signing in a
   protected directory under ProgramData and prints the suite path. The manifest,
   VERSION and resolved commit metadata are in the package root. To proceed
-  offline, copy `config\settings.example.json` to `config\settings.json` if needed,
-  review it and use the native installer. Remove the prepared package after use.
+  offline, independently establish package trust first, then copy
+  `config\settings.example.json` to `config\settings.json` if needed, review it and
+  use the native installer. Remove the prepared package after use.
 
 ## Private repository access
 
@@ -81,17 +188,19 @@ approved bootstrap copy first, then use `.\install.ps1 -Private`. Create a
 short-lived **fine-grained personal access token** for resource owner `v4z00`,
 select **Only select repositories → Windows-Core-DC** and grant only
 **Repository permissions → Contents: Read-only** (GitHub includes mandatory
-metadata read access). Enter it at the concealed prompt. No Git credential
+metadata read access). Enter it at the concealed `Read-Host -AsSecureString`
+prompt. No Git credential
 configuration is required. The installer uses a request-local bearer header on
 the GitHub API and refuses redirects. Do not put the token in command arguments
-or environment variables. Revoke it when it is no longer needed.
+or environment variables, URLs, files, Git configuration, history or logs.
+Revoke it when it is no longer needed.
 
 ## Update, verify and roll back
 
 1. Record the current approved commit and keep a protected backup of the current
    code, private settings and relevant HKCU Run values. Close active suite
    sessions and coordinate with any separate deployment before making changes.
-2. Preview the new pinned commit with `-WhatIf`, then rerun the same command
+2. Preview the new signed tag or hash-pinned commit with `-WhatIf`, then rerun the same command
    without it. Identical installations do not create another backup. Changes
    produce a timestamped backup of replaced files and the captured autostart
    state under `install-backups` in the target.
@@ -106,7 +215,16 @@ or environment variables. Revoke it when it is no longer needed.
    signing in again.
 4. To roll back, close the suite and restore the prior approved code snapshot
    (including removal of files introduced by the update after checking the
-   inventory). Alternatively, reinstall a compatible pinned commit and compare
+   inventory). Alternatively, reinstall a compatible signed tag or hash-pinned commit and compare
    both inventories for added paths. Preserve local settings and runtime state;
    use the retained `autostart-before.json` or your prior snapshot to restore
    only the managed HKCU values if needed. Verify hashes and signatures again.
+   Controller rollback does not automatically restore code already deployed to Windows.
+
+## Troubleshooting
+
+For HTTPS errors, check DNS, proxy, certificate trust and GitHub API access;
+redirects are refused. For signature errors, check OpenSSH `-Y` support, the
+selected channel, policy, trust ACLs, revocations and the independently
+confirmed signer fingerprint. If the manifest digest differs, stop and check
+the approved digest. For path errors see the [README](README.md#installer-path-checks).

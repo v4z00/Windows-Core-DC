@@ -5,10 +5,72 @@ BeforeAll {
     $ast = [Management.Automation.Language.Parser]::ParseFile(
         (Join-Path $script:repoRoot 'install.ps1'), [ref]$tokens, [ref]$errors)
     if ($errors.Count) { throw $errors[0] }
-    # Load the actual helpers without invoking the administrator entry point.
+    # Load the actual helpers separately so Pester can replace external operations.
+    # The entry point then runs with its original parameter binding and control flow.
+    $entry = @($ast.ParamBlock.Attributes | ForEach-Object { $_.Extent.Text })
+    $entry += $ast.ParamBlock.Extent.Text
     foreach ($definition in $ast.EndBlock.Statements) {
         if ($definition -is [Management.Automation.Language.FunctionDefinitionAst]) {
             . ([scriptblock]::Create($definition.Extent.Text))
+        } else {
+            $entry += $definition.Extent.Text
+        }
+    }
+    $script:install = [scriptblock]::Create($entry -join "`n")
+
+    function Add-CoreReleaseFixture {
+        param(
+            [string]$Tag,
+            [string]$Channel = 'stable',
+            [hashtable]$Override = @{},
+            [switch]$Unsigned,
+            [switch]$ForeignKey,
+            [switch]$SignatureInMessage
+        )
+
+        $metadata = [ordered]@{
+            schema = 'ansible-controller-release-v1'
+            module = 'CoreDC'
+            origin = 'https://github.com/v4z00/windows-core-dc.git'
+            channel = $Channel
+            tag = $Tag
+        }
+        foreach ($field in $Override.Keys) { $metadata[$field] = $Override[$field] }
+        $message = ($metadata | ConvertTo-Json -Compress) + "`n"
+        $header = "object $script:sha`ntype commit`ntag $Tag`ntagger Fixture <fixture@example.invalid> 1704067200 +0000`n`n"
+        $payload = $header + $message
+        $signature = if ($Unsigned) { $null } else {
+            # The actual OpenSSH process is mocked; tag framing and Git identity are real.
+            $armor = if ($ForeignKey) { 'Zm9yZWlnbg==' } else { 'dHJ1c3RlZA==' }
+            "-----BEGIN SSH SIGNATURE-----`n$armor`n-----END SSH SIGNATURE-----`n"
+        }
+        $content = $payload + $signature
+        $encoding = [Text.UTF8Encoding]::new($false)
+        $size = $encoding.GetByteCount($content)
+        $hash = [Security.Cryptography.SHA1]::Create()
+        try {
+            $objectId = [BitConverter]::ToString($hash.ComputeHash($encoding.GetBytes("tag $size`0$content")))
+            $objectId = $objectId.Replace('-', '').ToLowerInvariant()
+        } finally {
+            $hash.Dispose()
+        }
+        $reference = @{
+            ref = "refs/tags/$Tag"
+            object = @{ sha = $objectId; type = 'tag' }
+        }
+        $script:tagRefs[$Tag] = $reference
+        $script:tagObjects[$objectId] = @{
+            sha = $objectId
+            tag = $Tag
+            object = @{ sha = $script:sha; type = 'commit' }
+            tagger = @{ name = 'Fixture'; email = 'fixture@example.invalid'; date = '2024-01-01T00:00:00Z' }
+            message = if ($SignatureInMessage) { $message + $signature } else { $message }
+            verification = if ($SignatureInMessage) {
+                @{ payload = $null; signature = $null }
+            } else {
+                # GitHub's verification verdict is not a trusted signature decision.
+                @{ payload = $payload; signature = $signature; verified = $true }
+            }
         }
     }
 }
@@ -16,14 +78,19 @@ BeforeAll {
 Describe 'GitHub package integrity' {
     BeforeEach {
         $script:sha = 'a' * 40
-        $script:api = 'https://api.github.com/repos/v4z00/Windows-Core-DC'
         $script:fixture = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
         $null = [IO.Directory]::CreateDirectory($script:fixture)
         $script:fixtureFiles = [ordered]@{}
+        $script:fixtureBodies = @{}
         foreach ($name in @('VERSION.txt', 'src/CoreDCSuite/config/settings.example.json',
                 'src/CoreDCSuite/manuel/Install.ps1', 'src/CoreDCSuite/lib/Common.ps1',
                 'src/CoreDCSuite/Ad-Shell.ps1', 'src/CoreDCSuite/Autostart.ps1')) {
-            $content = [Text.Encoding]::UTF8.GetBytes('fixture ' + $name)
+            $script:fixtureBodies[$name] = switch ($name) {
+                'VERSION.txt' { '0.1.15' }
+                'src/CoreDCSuite/manuel/Install.ps1' { "throw 'The mocked package must not invoke the native installer.'" }
+                default { 'fixture ' + $name }
+            }
+            $content = [Text.Encoding]::UTF8.GetBytes($script:fixtureBodies[$name])
             $digest = [Security.Cryptography.SHA256]::Create()
             try {
                 $hash = [BitConverter]::ToString($digest.ComputeHash($content)).Replace('-', '').ToLowerInvariant()
@@ -31,24 +98,95 @@ Describe 'GitHub package integrity' {
             $script:fixtureFiles[$name] = @{ sha256 = $hash; mode = '0644' }
         }
         $script:corrupt = $false
+        $script:resolvedCommit = $script:sha
+        $script:tagRefs = @{}
+        $script:tagObjects = @{}
+        $script:trustDirectory = Join-Path $script:fixture 'trust'
+        $null = [IO.Directory]::CreateDirectory($script:trustDirectory)
+        $script:stableSigner = Join-Path $script:trustDirectory 'stable-signers'
+        $script:stagingSigner = Join-Path $script:trustDirectory 'staging-signers'
+        $script:revokedFile = Join-Path $script:trustDirectory 'revoked'
+        $script:policyFile = Join-Path $script:trustDirectory 'policy.json'
+        $policy = @{
+            schema = 1
+            generation = 1
+            modules = @{
+                CoreDC = @{
+                    url = 'https://github.com/v4z00/windows-core-dc.git'
+                    stable = @{ minimum = 'v0.1.15'; allowed_signers = 'stable-signers'; revoked = 'revoked' }
+                    staging = @{
+                        minimum = 'staging/v0.1.15-test.2'
+                        allowed_signers = 'staging-signers'
+                        revoked = 'revoked'
+                    }
+                }
+            }
+        }
+        [IO.File]::WriteAllText($script:policyFile, ($policy | ConvertTo-Json -Depth 6))
+        [IO.File]::WriteAllText($script:stableSigner, "coredc-stable ssh-ed25519 fixture`n")
+        [IO.File]::WriteAllText($script:stagingSigner, "coredc-staging ssh-ed25519 fixture`n")
+        [IO.File]::WriteAllText($script:revokedFile, "ssh-ed25519 revoked-fixture`n")
+        $script:manifestPath = Join-Path $script:fixture 'expected-manifest.json'
+        [IO.File]::WriteAllText($script:manifestPath, (
+            @{ schema = 1; profile = 'CoreDC'; files = $script:fixtureFiles } | ConvertTo-Json -Depth 4
+        ))
+        $script:manifestHash = (Get-FileHash -LiteralPath $script:manifestPath).Hash.ToLowerInvariant()
+        Mock Join-Path { [IO.Path]::Combine($script:fixture, $ChildPath) } -ParameterFilter {
+            $ChildPath -like 'CoreDC-package-*'
+        }
+        Mock Join-Path { $script:trustDirectory } -ParameterFilter { $ChildPath -eq 'CoreDCSuite/release-trust' }
+        Mock Get-CoreSshKeygen { [IO.Path]::Combine($script:fixture, 'ssh-keygen.exe') }
+        Mock Initialize-CoreStageDirectory { $null = [IO.Directory]::CreateDirectory($Path) }
+        Mock Get-ExecutionPolicy { 'RemoteSigned' }
+        Mock Assert-CoreTrustAcl {
+            if (-not $Directory) { Get-Item -LiteralPath $Path }
+        }
+        Mock Invoke-CoreSshKeygen {
+            $signaturePath = [regex]::Match($Arguments, ' -s "([^"]+)"').Groups[1].Value
+            $signature = [IO.File]::ReadAllText($signaturePath)
+            if ($signature -match 'Zm9yZWlnbg==') {
+                return [pscustomobject]@{ ExitCode = 1; Text = 'Signature verification failed' }
+            }
+            if ($signature -notmatch 'dHJ1c3RlZA==') { throw 'Unexpected signature fixture' }
+            [pscustomobject]@{ ExitCode = 0; Text = "Good signature with ED25519 key SHA256:Zml4dHVyZQ`n" }
+        }
         Mock Save-CoreGitHubFile {
-            if ($Uri.AbsolutePath -like '*/commits/*') {
-                $body = @{ sha = $script:sha } | ConvertTo-Json
+            if ($Uri.AbsolutePath -like '*/git/matching-refs/tags/v') {
+                $body = ConvertTo-Json -InputObject @($script:tagRefs.Values) -Depth 5
+            } elseif ($Uri.AbsolutePath -match '/git/refs/tags/(.+)$') {
+                $tag = [uri]::UnescapeDataString($Matches[1])
+                if (-not $script:tagRefs.ContainsKey($tag) -and $AllowNotFound) { return }
+                $body = $script:tagRefs[$tag] | ConvertTo-Json -Depth 5
+            } elseif ($Uri.AbsolutePath -match '/git/tags/([0-9a-f]{40})$') {
+                $body = $script:tagObjects[$Matches[1]] | ConvertTo-Json -Depth 5
+            } elseif ($Uri.AbsolutePath -like '*/commits/*') {
+                $body = @{ sha = $script:resolvedCommit } | ConvertTo-Json
             } else {
                 $name = $Uri.AbsolutePath -replace "^/(?:repos/)?v4z00/Windows-Core-DC/(?:$($script:sha)/|contents/)", ''
                 if ($name -eq 'SHA256SUMS.json') {
                     $body = @{ schema = 1; profile = 'CoreDC'; files = $script:fixtureFiles } | ConvertTo-Json -Depth 4
-                } else {
-                    $body = 'fixture ' + $name
+                } elseif ($script:fixtureBodies.ContainsKey($name)) {
+                    $body = $script:fixtureBodies[$name]
                     if ($script:corrupt -and $name -like '*/Install.ps1') { $body = 'unexpected bytes' }
+                } else {
+                    throw "Unexpected fixture request: $Uri"
                 }
             }
             [IO.File]::WriteAllText($Path, $body)
         }
+        $script:originalOs = $env:OS
+        $script:originalConfig = $env:CORE_DC_CONFIG
+        $env:OS = 'Windows_NT'
+        $env:CORE_DC_CONFIG = $null
     }
 
-    It 'resolves a branch once and uses immutable anonymous raw URLs' {
-        (Save-CoreSuite $null $script:api 'refs/heads/main' $script:fixture $null '').Commit | Should -Be $script:sha
+    AfterEach {
+        $env:OS = $script:originalOs
+        $env:CORE_DC_CONFIG = $script:originalConfig
+    }
+
+    It 'resolves a pinned branch once, downloads immutable raw URLs and cleans up after WhatIf' {
+        & $script:install -Branch main -ManifestSha256 $script:manifestHash -WhatIf
         Should -Invoke Save-CoreGitHubFile -Times 1 -Exactly -ParameterFilter {
             ([uri]$Uri).AbsoluteUri -like '*/commits/refs%2Fheads%2Fmain' -and -not $Token
         }
@@ -56,29 +194,192 @@ Describe 'GitHub package integrity' {
             ([uri]$Uri).Host -eq 'raw.githubusercontent.com' -and
                 ([uri]$Uri).AbsolutePath.StartsWith("/v4z00/Windows-Core-DC/$($script:sha)/") -and -not $Token
         }
+        @(Get-ChildItem -LiteralPath $script:fixture -Directory -Filter 'CoreDC-package-*') |
+            Should -BeNullOrEmpty
+    }
+
+    It 'refuses a branch without an independently supplied manifest hash' {
+        { & $script:install -Branch main -WhatIf } | Should -Throw '*ManifestSha256*'
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly
+    }
+
+    It 'warns and retains a branch package for review when using PrepareOnly without a hash' {
+        $result = @(& $script:install -Branch main -PrepareOnly -Confirm:$false 3>&1)
+        $warning = @($result | Where-Object { $_ -is [Management.Automation.WarningRecord] })
+        $warning.Count | Should -BeGreaterThan 0
+        ($warning.Message -join ' ') | Should -Match 'without an independent trust anchor'
+        $suite = $result | Where-Object { $_ -is [string] }
+        Test-Path -LiteralPath (Join-Path $suite 'manuel/Install.ps1') -PathType Leaf | Should -BeTrue
+        Test-Path -LiteralPath (Join-Path $suite 'config/settings.json') | Should -BeFalse
+    }
+
+    It 'rejects a wrong manifest hash at the entry point before downloading the payload' {
+        { & $script:install -Branch main -ManifestSha256 ('b' * 64) -WhatIf } | Should -Throw '*trusted digest*'
+        Should -Invoke Save-CoreGitHubFile -Times 2 -Exactly
+    }
+
+    It 'rejects a release with a missing local anchor before requesting any tag' {
+        [IO.File]::Delete($script:policyFile)
+        Add-CoreReleaseFixture 'v0.1.15'
+        { & $script:install -Tag 'v0.1.15' -WhatIf } | Should -Throw '*trust*'
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly
+        Should -Invoke Invoke-CoreSshKeygen -Times 0 -Exactly -ParameterFilter { $Arguments -like '-Y verify *' }
+    }
+
+    It 'fails closed when the provisioned policy is writable, even for PrepareOnly' {
+        Mock Assert-CoreTrustAcl { throw 'Release trust ACL permits changes by an untrusted account.' } -ParameterFilter {
+            $Path -eq $script:policyFile
+        }
+        { & $script:install -Tag 'v0.1.15' -PrepareOnly -WhatIf } | Should -Throw '*untrusted account*'
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly
+    }
+
+    It 'rejects an unsigned annotated tag' {
+        Add-CoreReleaseFixture 'v0.1.15' -Unsigned
+        { & $script:install -Tag 'v0.1.15' -WhatIf } | Should -Throw '*no SSH signature*'
+        Should -Invoke Invoke-CoreSshKeygen -Times 0 -Exactly -ParameterFilter { $Arguments -like '-Y verify *' }
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly -ParameterFilter { $Uri.AbsolutePath -like '*/commits/*' }
+    }
+
+    It 'requires a Staging signature for installation even with a matching manifest hash' {
+        $tag = 'staging/v0.1.15-test.2'
+        Add-CoreReleaseFixture $tag -Channel staging -Unsigned
+        { & $script:install -Tag $tag -ManifestSha256 $script:manifestHash -WhatIf } |
+            Should -Throw '*no SSH signature*'
+        Should -Invoke Save-CoreGitHubFile -Times 1 -Exactly -ParameterFilter {
+            $Uri.AbsolutePath -like '*/git/refs/tags/staging/v0.1.15-test.2'
+        }
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly -ParameterFilter {
+            $Uri.AbsolutePath -like '*/commits/*' -or $Uri.AbsolutePath -like '*/SHA256SUMS.json'
+        }
+    }
+
+    It 'rejects a foreign signing key even when GitHub reports the tag as verified' {
+        Add-CoreReleaseFixture 'v0.1.15' -ForeignKey
+        { & $script:install -Tag 'v0.1.15' -WhatIf } | Should -Throw '*invalid, revoked or untrusted*'
+        Should -Invoke Invoke-CoreSshKeygen -Times 1 -Exactly -ParameterFilter { $Arguments -like '* -I coredc-stable *' }
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly -ParameterFilter { $Uri.AbsolutePath -like '*/commits/*' }
+    }
+
+    It 'rejects a signed tag with a wrong <Field>' -TestCases @(
+        @{ Field = 'module'; Value = 'UnrelatedModule' }
+        @{ Field = 'origin'; Value = 'https://github.com/example/windows-core-dc.git' }
+        @{ Field = 'channel'; Value = 'staging' }
+        @{ Field = 'tag'; Value = 'v0.1.16' }
+    ) {
+        param($Field, $Value)
+        $override = @{}
+        $override[$Field] = $Value
+        Add-CoreReleaseFixture 'v0.1.15' -Override $override
+        { & $script:install -Tag 'v0.1.15' -WhatIf } | Should -Throw '*signed release metadata*'
+        Should -Invoke Invoke-CoreSshKeygen -Times 0 -Exactly -ParameterFilter { $Arguments -like '-Y verify *' }
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly -ParameterFilter { $Uri.AbsolutePath -like '*/commits/*' }
+    }
+
+    It 'refuses a tag object reporting a different commit than its signed Git header' {
+        Add-CoreReleaseFixture 'v0.1.15'
+        $objectId = $script:tagRefs['v0.1.15'].object.sha
+        $script:tagObjects[$objectId].object.sha = 'b' * 40
+        { & $script:install -Tag 'v0.1.15' -WhatIf } | Should -Throw '*bind the exact commit and tag*'
+        Should -Invoke Invoke-CoreSshKeygen -Times 0 -Exactly -ParameterFilter { $Arguments -like '-Y verify *' }
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly -ParameterFilter { $Uri.AbsolutePath -like '*/SHA256SUMS.json' }
+    }
+
+    It 'refuses a commit lookup that disagrees with the verified tag before getting the manifest' {
+        Add-CoreReleaseFixture 'v0.1.15'
+        $script:resolvedCommit = 'b' * 40
+        { & $script:install -Tag 'v0.1.15' -WhatIf } | Should -Throw '*requested commit*'
+        Should -Invoke Invoke-CoreSshKeygen -Times 1 -Exactly
+        Should -Invoke Save-CoreGitHubFile -Times 1 -Exactly -ParameterFilter {
+            $Uri.AbsolutePath -like "*/commits/$script:sha"
+        }
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly -ParameterFilter { $Uri.AbsolutePath -like '*/SHA256SUMS.json' }
+    }
+
+    It 'refuses a signed <Channel> tag below the locally trusted version floor before requesting it' -TestCases @(
+        @{ Tag = 'v0.1.14'; Channel = 'stable' }
+        @{ Tag = 'staging/v0.1.15-test.1'; Channel = 'staging' }
+    ) {
+        param($Tag, $Channel)
+        Add-CoreReleaseFixture $Tag -Channel $Channel
+        { & $script:install -Tag $Tag -WhatIf } | Should -Throw '*local policy minimum*'
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly
+        Should -Invoke Invoke-CoreSshKeygen -Times 0 -Exactly -ParameterFilter { $Arguments -like '-Y verify *' }
+    }
+
+    It 'accepts a valid Stable tag and uses its exact payload, principal, revocations and commit' {
+        Add-CoreReleaseFixture 'v0.1.15' -SignatureInMessage
+        & $script:install -Version '0.1.15' -WhatIf
+        Should -Invoke Invoke-CoreSshKeygen -Times 1 -Exactly -ParameterFilter {
+            $Arguments.StartsWith('-Y verify -n git -I coredc-stable ') -and
+                $Arguments.Contains((' -f "{0}"' -f $script:stableSigner)) -and
+                $Arguments.Contains((' -r "{0}"' -f $script:revokedFile)) -and
+                $Payload.StartsWith("object $script:sha`ntype commit`ntag v0.1.15`n") -and
+                $Payload.EndsWith("`n") -and $Payload -notmatch 'BEGIN SSH SIGNATURE'
+        }
+        Should -Invoke Save-CoreGitHubFile -Times 7 -Exactly -ParameterFilter {
+            $Uri.Host -eq 'raw.githubusercontent.com' -and $Uri.AbsolutePath.StartsWith("/v4z00/Windows-Core-DC/$script:sha/")
+        }
+        Should -Invoke Save-CoreGitHubFile -Times 1 -Exactly -ParameterFilter {
+            $Uri.AbsolutePath -like "*/commits/$script:sha"
+        }
+    }
+
+    It 'selects the highest numeric signed Stable tag by default and ignores Staging and prereleases' {
+        Add-CoreReleaseFixture 'v0.1.14'
+        Add-CoreReleaseFixture 'v0.1.15'
+        Add-CoreReleaseFixture 'v0.1.100' -Unsigned
+        Add-CoreReleaseFixture 'staging/v0.1.999-test.9' -Channel staging
+        Add-CoreReleaseFixture 'v0.1.101-rc.1'
+        $WhatIfPreference = $true
+        & $script:install
+        Should -Invoke Save-CoreGitHubFile -Times 1 -Exactly -ParameterFilter {
+            $Uri.AbsolutePath -like '*/git/matching-refs/tags/v'
+        }
+        Should -Invoke Save-CoreGitHubFile -Times 1 -Exactly -ParameterFilter { $Uri.AbsolutePath -like '*/git/refs/tags/v0.1.100' }
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly -ParameterFilter {
+            $Uri.AbsolutePath -like '*/git/refs/tags/*' -and
+                $Uri.AbsolutePath -notlike '*/git/refs/tags/v0.1.100' -and $Uri.AbsolutePath -notlike '*/git/refs/tags/v0.1.15'
+        }
+        Should -Invoke Invoke-CoreSshKeygen -Times 1 -Exactly -ParameterFilter {
+            $Arguments -like '* -I coredc-stable *' -and $Payload.Contains("`ntag v0.1.15`n")
+        }
+    }
+
+    It 'uses the Staging policy for a Staging tag and keeps a private token on API calls only' {
+        Add-CoreReleaseFixture 'staging/v0.1.15-test.2' -Channel staging
+        Mock Read-Host { ConvertTo-SecureString 'synthetic-test-token' -AsPlainText -Force }
+        $output = @(& $script:install -Tag 'staging/v0.1.15-test.2' -Private -WhatIf 3>&1 6>&1)
+        ($output -join "`n") | Should -Not -Match 'synthetic-test-token'
+        Should -Invoke Read-Host -Times 1 -Exactly -ParameterFilter { $AsSecureString }
+        Should -Invoke Invoke-CoreSshKeygen -Times 1 -Exactly -ParameterFilter {
+            $Arguments -like '* -I coredc-staging *' -and $Arguments.Contains((' -f "{0}"' -f $script:stagingSigner))
+        }
+        Should -Invoke Save-CoreGitHubFile -Times 3 -Exactly -ParameterFilter {
+            $Uri.Host -eq 'api.github.com' -and $Uri.AbsolutePath -notlike '*/contents/*' -and $null -ne $Token
+        }
+        Should -Invoke Save-CoreGitHubFile -Times 7 -Exactly -ParameterFilter {
+            $Uri.Host -eq 'api.github.com' -and $Uri.Query -eq "?ref=$script:sha" -and
+                $Accept -eq 'application/vnd.github.raw' -and $null -ne $Token
+        }
+        Should -Invoke Save-CoreGitHubFile -Times 0 -Exactly -ParameterFilter {
+            $Uri.Host -ne 'api.github.com' -or $null -eq $Token
+        }
     }
 
     It 'uses the raw Contents API and a SHA query for every private file' {
-        $token = [securestring]::new()
-        $token.AppendChar([char]'x')
-        try {
-            $null = Save-CoreSuite $null $script:api 'refs/tags/v0.1.14' $script:fixture $token ''
-            Should -Invoke Save-CoreGitHubFile -Times 7 -Exactly -ParameterFilter {
-                ([uri]$Uri).Host -eq 'api.github.com' -and ([uri]$Uri).Query -eq "?ref=$($script:sha)" -and
-                    $Accept -eq 'application/vnd.github.raw' -and $Token.Length -eq 1
-            }
-        } finally { $token.Dispose() }
+        Mock Read-Host { ConvertTo-SecureString 'x' -AsPlainText -Force }
+        & $script:install -Tag 'v0.1.15' -Private -ManifestSha256 $script:manifestHash -WhatIf
+        Should -Invoke Save-CoreGitHubFile -Times 7 -Exactly -ParameterFilter {
+            $Uri.Host -eq 'api.github.com' -and $Uri.Query -eq "?ref=$script:sha" -and
+                $Accept -eq 'application/vnd.github.raw' -and $null -ne $Token
+        }
     }
 
     It 'rejects resolution to a different commit' {
-        { Save-CoreSuite $null $script:api ('b' * 40) $script:fixture $null '' } | Should -Throw '*requested commit*'
+        { & $script:install -Commit ('b' * 40) -ManifestSha256 $script:manifestHash -WhatIf } |
+            Should -Throw '*requested commit*'
         Should -Invoke Save-CoreGitHubFile -Times 1 -Exactly
-    }
-
-    It 'stops before fetching files when the trusted manifest digest differs' {
-        { Save-CoreSuite $null $script:api 'refs/heads/main' $script:fixture $null ('b' * 64) } |
-            Should -Throw '*trusted digest*'
-        Should -Invoke Save-CoreGitHubFile -Times 2 -Exactly
     }
 
     It 'rejects manifest paths such as <Path>' -TestCases @(
@@ -89,13 +390,13 @@ Describe 'GitHub package integrity' {
     ) {
         param($Path)
         $script:fixtureFiles[$Path] = @{ sha256 = 'a' * 64; mode = '0644' }
-        { Save-CoreSuite $null $script:api 'refs/heads/main' $script:fixture $null '' } | Should -Throw '*Unexpected path*'
+        { & $script:install -Branch main -PrepareOnly -WhatIf } | Should -Throw '*Unexpected path*'
         Should -Invoke Save-CoreGitHubFile -Times 2 -Exactly
     }
 
     It 'rejects a tampered payload' {
         $script:corrupt = $true
-        { Save-CoreSuite $null $script:api 'refs/heads/main' $script:fixture $null '' } | Should -Throw '*file SHA-256 mismatch*'
+        { & $script:install -Branch main -ManifestSha256 $script:manifestHash -WhatIf } | Should -Throw '*file SHA-256 mismatch*'
     }
 }
 
@@ -123,5 +424,69 @@ Describe 'GitHub HTTP request' {
         { Save-CoreGitHubFile $redirect 'https://api.github.com/' 'application/vnd.github.raw' $path $null } |
             Should -Throw '*HTTP 302*'
         Test-Path -LiteralPath $path | Should -BeFalse
+    }
+
+    It 'uses the secure token only for the API request and clears its authorization header' {
+        $client = [pscustomobject]@{ Seen = $null; Request = $null }
+        $client | Add-Member -MemberType ScriptMethod -Name SendAsync -Value {
+            param($Request)
+            $this.Seen = [pscustomobject]@{
+                Host = $Request.RequestUri.Host
+                Scheme = $Request.Headers.Authorization.Scheme
+                FixtureTokenMatched = $Request.Headers.Authorization.Parameter -ceq 'synthetic-test-token'
+            }
+            $this.Request = $Request
+            $response = [Net.Http.HttpResponseMessage]::new([Net.HttpStatusCode]::OK)
+            $response.Content = [Net.Http.StringContent]::new('fixture response')
+            $task = [Threading.Tasks.TaskCompletionSource[Net.Http.HttpResponseMessage]]::new()
+            $task.SetResult($response)
+            $task.Task
+        }
+        $path = Join-Path $TestDrive 'authenticated.txt'
+        $token = ConvertTo-SecureString 'synthetic-test-token' -AsPlainText -Force
+        try {
+            Save-CoreGitHubFile $client 'https://api.github.com/repos/v4z00/Windows-Core-DC/contents/VERSION.txt' `
+                'application/vnd.github.raw' $path $token
+            $client.Seen.Host | Should -BeExactly 'api.github.com'
+            $client.Seen.Scheme | Should -BeExactly 'Bearer'
+            $client.Seen.FixtureTokenMatched | Should -BeTrue
+            $client.Request.Headers.Authorization | Should -BeNullOrEmpty
+            [IO.File]::ReadAllText($path) | Should -BeExactly 'fixture response'
+        } finally {
+            $token.Dispose()
+        }
+    }
+}
+
+Describe 'Local release trust ACL' {
+    It 'rejects a reparse point before consulting the ACL' {
+        Mock Get-Item {
+            [pscustomobject]@{ PSIsContainer = $false; Attributes = [IO.FileAttributes]::ReparsePoint }
+        } -ParameterFilter { $LiteralPath -eq 'reparse-policy.json' }
+        { Assert-CoreTrustAcl 'reparse-policy.json' } | Should -Throw '*physical directories and regular files*'
+    }
+
+    It 'rejects <Reason> on a trust file' -Skip:($env:OS -ne 'Windows_NT') -TestCases @(
+        @{ Reason = 'write access for ordinary users'; Sddl = 'O:BAG:SYD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;FW;;;BU)'
+            ExpectedMessage = '*changes by an untrusted account*' }
+        @{ Reason = 'ownership by an ordinary user'; Sddl = 'O:BUG:SYD:(A;;FA;;;SY)(A;;FA;;;BA)'
+            ExpectedMessage = '*owned by SYSTEM or Administrators*' }
+    ) {
+        param($Reason, $Sddl, $ExpectedMessage)
+        $policyPath = Join-Path $TestDrive 'policy.json'
+        [IO.File]::WriteAllText($policyPath, '{}')
+        $script:fixtureAcl = [Security.AccessControl.FileSecurity]::new()
+        $script:fixtureAcl.SetSecurityDescriptorSddlForm($Sddl)
+        Mock Get-Acl { $script:fixtureAcl }
+        { Assert-CoreTrustAcl $policyPath } | Should -Throw $ExpectedMessage
+    }
+
+    It 'permits read-only access for ordinary users on a trust file' -Skip:($env:OS -ne 'Windows_NT') {
+        $policyPath = Join-Path $TestDrive 'policy.json'
+        [IO.File]::WriteAllText($policyPath, '{}')
+        $script:fixtureAcl = [Security.AccessControl.FileSecurity]::new()
+        $script:fixtureAcl.SetSecurityDescriptorSddlForm('O:BAG:SYD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;FR;;;BU)')
+        Mock Get-Acl { $script:fixtureAcl }
+        (Assert-CoreTrustAcl $policyPath).FullName | Should -Be $policyPath
     }
 }

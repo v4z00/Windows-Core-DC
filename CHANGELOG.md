@@ -1,6 +1,24 @@
 # Changelog
 
-## s0.1.14 – Verify and install CoreDC directly from GitHub
+## 0.1.15 – Verify SSH-signed releases in the Windows bootstrap
+
+The Windows installer checks Stable and explicitly selected Staging tags
+against independently provisioned OpenSSH release trust. Direct installation
+from a branch or commit requires an independently approved manifest SHA-256;
+without a pin, `-PrepareOnly` warns and stages the package for review.
+Direct GitHub installation supports CoreDC 0.1.14 and newer.
+**Upgrade:** verify the new bootstrap separately and provision release trust
+before using signed tags. See [installation and migration](INSTALL.md).
+
+Der Windows-Installer prüft Stable-Tags und ausdrücklich gewählte Staging-Tags
+gegen separat bereitgestellte OpenSSH-Vertrauensregeln. Für die direkte
+Installation aus Branch oder Commit ist ein unabhängig freigegebener
+Manifest-SHA-256 Pflicht; ohne Pin warnt `-PrepareOnly` und legt das Paket zur
+Prüfung ab. Die direkte GitHub-Installation unterstützt CoreDC ab 0.1.14.
+**Upgrade:** Neuen Bootstrap separat prüfen und Release-Vertrauen vor dem
+Einsatz signierter Tags bereitstellen. Siehe [Installation und Umstieg](INSTALL.de.md).
+
+## 0.1.14 – Verify and install CoreDC directly from GitHub
 
 The Windows bootstrap resolves the chosen branch, tag, version or commit and
 verifies suite files against the CoreDC SHA-256 manifest. Public downloads
@@ -14,7 +32,7 @@ Der Windows-Bootstrap löst Branch, Tag, Version oder Commit auf und prüft
 die Dateien mit dem CoreDC-SHA-256-Manifest. Öffentliche Downloads benötigen
 kein Token, private ein lesendes Token an der verdeckten Eingabe.
 **Upgrade:** Bestehende Einstellungen bleiben erhalten. Siehe
-[INSTALL.md](INSTALL.md) für Vorschau, AllSigned und Rückweg. Unveränderte
+[INSTALL.de.md](INSTALL.de.md) für Vorschau, AllSigned und Rückweg. Unveränderte
 Installationen erzeugen keine weiteren Sicherungen.
 
 ## 0.1.13 – Reject redirected cleanup paths and report failed health writes

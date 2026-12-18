@@ -4,7 +4,9 @@
 
 [![CI](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml/badge.svg)](https://github.com/v4z00/Windows-Core-DC/actions/workflows/ci.yml)
 
-Für Deployments die signierten Releases verwenden. Für Entwicklungstests `staging` ausdrücklich auswählen.
+`main` ist der Stable-Branch. Für Deployments einen signierten Stable-Tag
+`vX.Y.Z` verwenden, für Pilottests ausdrücklich einen signierten
+Tag `staging/vX.Y.Z-test.N` wählen.
 
 Eigenständige lokale Administrationskonsole für Windows Server Core und zusätzlich
 ein unabhängig aktualisierbares Allgm-Add-on. AD-Menüs, Dienste und Health-Abfragen
@@ -14,9 +16,56 @@ Telegram- und Signierlogik kommt bei Integration aus Allgm.
 Der freigegebene Controllercode liegt auf `main`. Signierte Bereitstellung
 und ausgewählte Aufgaben vor dem breiteren Einsatz auf einem
 Domänencontroller im Pilot prüfen.
-[Installation von GitHub, Verifikation und Rückweg](INSTALL.md) ·
+[Installation von GitHub, Verifikation und Rückweg](INSTALL.de.md) ·
 [Änderungen](CHANGELOG.md) · [Bedienung](README.md) ·
 [Ansible-Deployment und Rückweg](integration/core-dc.md).
+
+## GitHub-Installer
+
+`install.ps1` vor der Ausführung in einer erhöhten Windows PowerShell 5.1
+unabhängig prüfen. Für das Paket ist zusätzlich eine SSH-Release-Signatur oder
+ein freigegebener Manifesthash erforderlich. Die direkte Installation setzt
+CoreDC 0.1.14 oder neuer voraus.
+
+Für SSH-Release-Signaturen den Windows OpenSSH Client mit `ssh-keygen.exe -Y`
+verwenden und `C:\ProgramData\CoreDCSuite\release-trust` einrichten:
+
+1. Physische Verzeichnisse und Dateien verwenden. Als Besitzer für CoreDC- und
+   Vertrauensordner sowie die Vertrauensdateien `SYSTEM` oder `Administrators`
+   setzen. ACLs so schützen, dass andere Konten diese Pfade weder ändern noch
+   ersetzen können, auch nicht über Rechte auf Elternordnern.
+2. In `policy.json` Schema `1`, eine positive `generation` und `modules.CoreDC`
+   für `https://github.com/v4z00/Windows-Core-DC.git` eintragen. Jeder
+   eingerichtete Kanal (`stable` oder `staging`) braucht `minimum`,
+   `allowed_signers` und `revoked`. Lokale Dateinamen verwenden, beispielsweise
+   `allowed_signers` für Stable, `allowed_signers-staging` für Staging und
+   `revoked` für die Sperrliste (leer, wenn keine Schlüssel widerrufen sind).
+3. Vor Aufnahme eines öffentlichen Schlüssels den Fingerabdruck mit
+   `ssh-keygen.exe -lf .\release-key.pub -E sha256` anzeigen und über einen
+   unabhängigen vertrauenswürdigen Weg abgleichen. Eine Stable-Zeile lautet
+   `coredc-stable namespaces="git" ssh-ed25519 <öffentlicher-Schlüssel-base64>`.
+   Für Staging `coredc-staging` und den separat freigegebenen Staging-Schlüssel
+   verwenden. Der Stable-Schlüssel berechtigt nicht zu signierten Staging-Tags.
+
+```powershell
+# Stable/Standard: neuester zulässiger signierter Tag vX.Y.Z.
+.\install.ps1 -NoAutostart -WhatIf
+
+# Staging: Beispiel durch einen freigegebenen, veröffentlichten Tag ersetzen.
+.\install.ps1 -Tag 'staging/v0.1.15-test.1' -NoAutostart -WhatIf
+
+# Hash-Prüfung: freigegebenen Commit und unabhängig freigegebenen Hash verwenden.
+$commit = Read-Host 'Freigegebene vollständige Commit-ID (40 Hexzeichen)'
+$manifestHash = Read-Host 'Freigegebener SHA-256 von SHA256SUMS.json (64 Hexzeichen)'
+.\install.ps1 -Commit $commit -ManifestSha256 $manifestHash -NoAutostart -WhatIf
+```
+
+Die direkte Installation mit `-Tag staging/...` erfordert immer eine gültige
+Staging-Signatur. Mit `-ManifestSha256` müssen beide Prüfungen bestehen. Nur
+`-PrepareOnly` kann ein Staging-Paket ohne verifizierte Staging-Signatur zur
+Prüfung vorbereiten; es installiert nicht. Branch oder Commit ohne Pin
+erfordern ebenfalls `-PrepareOnly` und lösen eine Warnung aus. Siehe
+[Installationsanleitung](INSTALL.de.md) für Policy-Beispiele, AllSigned und Rückweg.
 
 **WIP-Pilotaufgabe** · [DFSR-Ereignisse und Meldung bis Checkmk abnehmen](integration/core-dc.md#dfsr-pilot).
 
