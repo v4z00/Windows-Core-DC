@@ -79,7 +79,7 @@
       "mode": "0644"
     },
     "install.ps1": {
-      "sha256": "a7a6489f5103ccc355a1f91e4ad12d6a05675fef5cf54686175f7c46f6691cbc",
+      "sha256": "b39eaf6697276cbffa107c5071a3d11f8351444438d4abf200a3c65c44aedc12",
       "mode": "0644"
     },
     "integration/core-dc.json": {

@@ -167,12 +167,13 @@ function Assert-CoreTrustAcl {
     # Include delete, write attributes, write ACL/owner and the generic write/all bits.
     $writeMask = 0x500D0156
     if ($ParentOnly) { $writeMask = 0x500D0040 } # Deletion or security changes on OS-managed ancestors
+    $inheritOnlyMask = [int][Security.AccessControl.AceFlags]::InheritOnly
     foreach ($ace in $descriptor.DiscretionaryAcl) {
         if ($ace -isnot [Security.AccessControl.QualifiedAce]) {
             throw 'Release trust has an unsupported ACL.'
         }
-        if ($ace.AceQualifier -eq 'AccessAllowed' -and
-            -not ($ace.AceFlags -band [Security.AccessControl.AceFlags]::InheritOnly) -and
+        if ($ace.AceQualifier -eq [Security.AccessControl.AceQualifier]::AccessAllowed -and
+            -not ([int]$ace.AceFlags -band $inheritOnlyMask) -and
             ($ace.AccessMask -band $writeMask) -and $ace.SecurityIdentifier.Value -notin $trusted) {
             throw 'Release trust ACL permits changes by an untrusted account.'
         }
