@@ -158,7 +158,8 @@ function Assert-CoreTrustAcl {
     }
     $acl = Get-Acl -LiteralPath $Path
     if ($acl.GetOwner([Security.Principal.SecurityIdentifier]).Value -notin $trusted) {
-        throw 'Release trust or an OS-managed ancestor has an unexpected owner.'
+        if ($ParentOnly) { throw 'An OS-managed ancestor of release trust has an unexpected owner.' }
+        throw 'Release trust must be owned by SYSTEM or Administrators.'
     }
     $descriptor = [Security.AccessControl.RawSecurityDescriptor]::new($acl.GetSecurityDescriptorBinaryForm(), 0)
     if ($null -eq $descriptor.DiscretionaryAcl) { throw 'Release trust has an unrestricted ACL.' }
@@ -220,10 +221,11 @@ function Get-CoreTrustRule {
             throw 'Release signer entries must use the exact principal for their channel.'
         }
     }
+    $revokedPath = if ($revoked.Length) { $revoked.FullName }
     return [pscustomobject]@{
         Principal = $principal
         Signers = $signers.FullName
-        Revoked = if ($revoked.Length) { $revoked.FullName }
+        Revoked = $revokedPath
         Minimum = $minimum.Key
     }
 }

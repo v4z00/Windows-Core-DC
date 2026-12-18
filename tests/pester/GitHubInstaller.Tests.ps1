@@ -59,18 +59,20 @@ BeforeAll {
             object = @{ sha = $objectId; type = 'tag' }
         }
         $script:tagRefs[$Tag] = $reference
+        $apiMessage = if ($SignatureInMessage) { $message + $signature } else { $message }
+        $verification = if ($SignatureInMessage) {
+            @{ payload = $null; signature = $null }
+        } else {
+            # GitHub's verification verdict is not a trusted signature decision.
+            @{ payload = $payload; signature = $signature; verified = $true }
+        }
         $script:tagObjects[$objectId] = @{
             sha = $objectId
             tag = $Tag
             object = @{ sha = $script:sha; type = 'commit' }
             tagger = @{ name = 'Fixture'; email = 'fixture@example.invalid'; date = '2024-01-01T00:00:00Z' }
-            message = if ($SignatureInMessage) { $message + $signature } else { $message }
-            verification = if ($SignatureInMessage) {
-                @{ payload = $null; signature = $null }
-            } else {
-                # GitHub's verification verdict is not a trusted signature decision.
-                @{ payload = $payload; signature = $signature; verified = $true }
-            }
+            message = $apiMessage
+            verification = $verification
         }
     }
 }
