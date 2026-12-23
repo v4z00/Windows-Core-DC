@@ -15,6 +15,11 @@ function Assert-CorePathSecurity {
 
     # Delete child, delete, change permissions, take ownership, generic all/write.
     $forbidden = 0x40 -bor 0x10000 -bor 0x40000 -bor 0x80000 -bor 0x10000000 -bor 0x40000000
+    if ($Ancestor -and $Path -match '^[A-Za-z]:\\\z') {
+        # A drive root cannot be deleted or renamed as a directory. DELETE on
+        # the root is distinct from FILE_DELETE_CHILD, which still matters.
+        $forbidden = $forbidden -band (-bnot 0x10000)
+    }
     if (-not $Ancestor) {
         # Also create/write, append and (extended) attribute changes. Windows
         # grants ordinary users some of these on C:\ and ProgramData.

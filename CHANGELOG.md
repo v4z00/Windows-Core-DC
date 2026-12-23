@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+The native installer accepts a `DELETE` permission on a drive root used as an
+ancestor. It still rejects permissions that let an untrusted account remove
+or replace a child directory.
+
+Der native Installer akzeptiert das Recht `DELETE` am Laufwerksstamm als
+Elternpfad. Rechte, mit denen ein nicht vertrauenswürdiges Konto einen
+Unterordner löschen oder ersetzen könnte, werden weiterhin abgelehnt.
+
 ## 0.1.15 – Verify SSH-signed releases in the Windows bootstrap
 
 The Windows installer checks Stable and explicitly selected Staging tags

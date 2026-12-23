@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "72538e0ef4044cc969998f57ac548af4fad98ea51b2b9f7a6ee47289d5387c28",
+      "sha256": "8d8e6b9b696ffaed489bb8d007f38cf984fdc3e45741a053439968daf033076c",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -167,7 +167,7 @@
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Assert-CorePathSecurity.ps1": {
-      "sha256": "993a7e8f6151c4595a9192894251b0d7313737e377dcb13a54426ecad588d444",
+      "sha256": "afab43046f5e54fdd13fe6e75a342b954d6f06cdcdb18fc8918413d3cfbda7a0",
       "mode": "0644"
     },
     "src/CoreDCSuite/lib/functions/Assert-CoreSafePath.ps1": {
@@ -367,7 +367,7 @@
       "mode": "0644"
     },
     "tests/pester/Ownership.Tests.ps1": {
-      "sha256": "7b6ea55662e6a2ba42309efb4cf4c4bd10933c42a1b900ba6afb49884543efe8",
+      "sha256": "88b06aa88a5445eaef65252471849c4e93be6c81bf1287cf252a6aa59a01f8ec",
       "mode": "0644"
     },
     "tests/pester/SecretAndCleanup.Tests.ps1": {

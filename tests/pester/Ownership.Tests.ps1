@@ -33,6 +33,19 @@ Describe 'Installer path protection' {
         Assert-CoreSafePath 'C:\Suite\missing' | Should -BeFalse
     }
 
+    It 'accepts the observed drive root ACE with DELETE but without FILE_DELETE_CHILD' {
+        $script:paths['C:\'].Rules = @(Get-SyntheticRule 'S-1-5-11' 0x1301bf)
+        Assert-CoreSafePath 'C:\Suite' | Should -BeTrue
+    }
+
+    It 'still rejects dangerous root rights <Rights>' -ForEach @(
+        @{ Rights = 0x40 }, @{ Rights = 0x40000 }, @{ Rights = 0x80000 }
+        @{ Rights = 0x10000000 }, @{ Rights = 0x40000000 }
+    ) {
+        $script:paths['C:\'].Rules = @(Get-SyntheticRule 'S-1-5-11' $Rights)
+        { Assert-CoreSafePath 'C:\Suite' } | Should -Throw '*Schreibrechte*'
+    }
+
     It 'rejects an untrusted owner <Owner>' -ForEach @(@{ Owner = 'S-1-5-21-1-2-3-1001' }, @{ Owner = '' }) {
         $script:paths['C:\Suite'].OwnerSid = $Owner
         { Assert-CoreSafePath 'C:\Suite' } | Should -Throw '*Besitzer*'
@@ -59,9 +72,11 @@ Describe 'Installer path protection' {
         { Assert-CoreSafePath 'C:\Suite\state' } | Should -Throw '*Symlinks*'
     }
 
-    It 'rejects an ancestor that an ordinary account can replace' {
+    It 'rejects an ancestor with <Rights> for an ordinary account' -ForEach @(
+        @{ Rights = 0x40 }, @{ Rights = 0x10000 }
+    ) {
         $script:paths['C:\Suite\state'] = Get-SyntheticSecurity
-        $script:paths['C:\Suite'].Rules = @(Get-SyntheticRule 'S-1-5-32-545' 0x40)
+        $script:paths['C:\Suite'].Rules = @(Get-SyntheticRule 'S-1-5-32-545' $Rights)
         { Assert-CoreSafePath 'C:\Suite\state' } | Should -Throw '*Schreibrechte*'
     }
 
