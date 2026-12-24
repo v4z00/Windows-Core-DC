@@ -545,6 +545,25 @@ Describe 'MSI release verification' {
     }
 }
 
+Describe 'Native SSH stdin' {
+    It 'writes only the signed bytes even when the console encoding has a BOM' -Skip:($env:OS -ne 'Windows_NT') {
+        $utf8 = [Text.UTF8Encoding]::new($false, $true)
+        $payload = "object fixture`n`nCoreDC signed payload`n"
+        $script = '$s=[IO.MemoryStream]::new(); [Console]::OpenStandardInput().CopyTo($s); [Convert]::ToBase64String($s.ToArray())'
+        $command = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+        $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+        $previousEncoding = [Console]::InputEncoding
+        try {
+            [Console]::InputEncoding = [Text.UTF8Encoding]::new($true)
+            $result = Invoke-CoreSshKeygen $powershell "-NoLogo -NoProfile -NonInteractive -EncodedCommand $command" $payload
+        } finally {
+            [Console]::InputEncoding = $previousEncoding
+        }
+        $result.ExitCode | Should -Be 0
+        $result.Text.Trim() | Should -BeExactly ([Convert]::ToBase64String($utf8.GetBytes($payload)))
+    }
+}
+
 Describe 'Local release trust ACL' {
     It 'ignores DELETE only on the drive root, never DELETE_CHILD' -Skip:($env:OS -ne 'Windows_NT') {
         Mock Get-Item { [pscustomobject]@{ PSIsContainer = $true; Attributes = [IO.FileAttributes]::Directory } }

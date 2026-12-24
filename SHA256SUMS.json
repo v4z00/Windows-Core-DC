@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "7f1435a42f81b23869f6632dce06f461a1f64c2f95db7a3c00ac4ab14013f43f",
+      "sha256": "b416e06b76213bd2c113a57a55fc58a3987138005d85bc42578b76e8dde535d3",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -103,7 +103,7 @@
       "mode": "0644"
     },
     "install.ps1": {
-      "sha256": "f5c8817dd9520a84e78612d1623ae2fdb0adb78d02e0b13d902a2c265ef5cba0",
+      "sha256": "0f5e283897a0ddb5caca26d2b88e0c6d621405139e3b321ab9ba4e68109f2845",
       "mode": "0644"
     },
     "integration/core-dc.json": {
@@ -399,7 +399,7 @@
       "mode": "0644"
     },
     "tests/pester/GitHubInstaller.Tests.ps1": {
-      "sha256": "d0259c15ce724404e58f561e017d83fbf4875b38aa680cb005c13e84e2e00d3d",
+      "sha256": "8a36b6c6be30236dbcf4b96b18c53e2c3be3d535f3c4c8f5f54db00240ebf48c",
       "mode": "0644"
     },
     "tests/pester/Ownership.Tests.ps1": {

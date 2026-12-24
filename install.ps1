@@ -358,7 +358,20 @@ function Invoke-CoreSshKeygen {
     $start.RedirectStandardInput = $true
     $start.RedirectStandardOutput = $true
     $start.RedirectStandardError = $true
-    $process = [Diagnostics.Process]::Start($start)
+    if ($start.PSObject.Properties['StandardInputEncoding']) {
+        $start.StandardInputEncoding = $utf8
+        $process = [Diagnostics.Process]::Start($start)
+    } else {
+        # .NET Framework creates and flushes a writer using Console.InputEncoding
+        # as it opens the pipe. A UTF-8 preamble would precede the signed bytes.
+        $previousEncoding = [Console]::InputEncoding
+        try {
+            [Console]::InputEncoding = $utf8
+            $process = [Diagnostics.Process]::Start($start)
+        } finally {
+            [Console]::InputEncoding = $previousEncoding
+        }
+    }
     try {
         $stdout = $process.StandardOutput.ReadToEndAsync()
         $stderr = $process.StandardError.ReadToEndAsync()

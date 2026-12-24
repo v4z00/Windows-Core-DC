@@ -12,6 +12,8 @@
   an unsigned candidate for the external signing step.
 - Fix adoption of existing Task Scheduler entries on Windows PowerShell 5.1
   by selecting the task by folder and name while replacing only its action.
+- Preserve exact SSH verification input on Windows PowerShell 5.1 even
+  when the console's UTF-8 encoding emits a byte-order mark.
 
 The native installer accepts a `DELETE` permission on a drive root used as an
 ancestor. It still rejects permissions that let an untrusted account remove
