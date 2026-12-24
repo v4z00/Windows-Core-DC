@@ -18,7 +18,8 @@ try {
         "/reference:$(Join-Path $framework 'System.Web.Extensions.dll')" `
         "/reference:$(Join-Path $framework 'System.Security.dll')" `
         "/out:$output" (Join-Path $PSScriptRoot 'CoreDC.cs') `
-        (Join-Path $PSScriptRoot 'UpdateSettings.cs') (Join-Path $PSScriptRoot 'MsiAuthenticode.cs') $versionSource
+        (Join-Path $PSScriptRoot 'UpdateSettings.cs') (Join-Path $PSScriptRoot 'MsiAuthenticode.cs') `
+        (Join-Path $PSScriptRoot 'InstallationState.cs') $versionSource
     if ($LASTEXITCODE -ne 0) { throw 'CoreDC.exe could not be built.' }
 } finally {
     if (Test-Path -LiteralPath $versionSource) { Remove-Item -LiteralPath $versionSource }

@@ -57,21 +57,9 @@ public sealed class UpdateSettings
         var parent = directory.Parent;
         if (parent == null || (parent.Attributes & FileAttributes.ReparsePoint) != 0)
             throw new IOException("Invalid CoreDC state directory.");
+        InstallationState.AssertPrivateDirectory(root);
         var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
         var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
-        var acl = directory.GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner);
-        var owner = (SecurityIdentifier)acl.GetOwner(typeof(SecurityIdentifier));
-        if (!owner.Equals(administrators) && !owner.Equals(system))
-            throw new IOException("The CoreDC state directory has an unexpected owner.");
-        var dangerous = FileSystemRights.Write | FileSystemRights.Delete | FileSystemRights.DeleteSubdirectoriesAndFiles |
-            FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
-        foreach (FileSystemAccessRule rule in acl.GetAccessRules(true, true, typeof(SecurityIdentifier)))
-        {
-            if (rule.AccessControlType == AccessControlType.Allow && (rule.FileSystemRights & dangerous) != 0
-                && !rule.IdentityReference.Equals(administrators) && !rule.IdentityReference.Equals(system)
-                && (rule.PropagationFlags & PropagationFlags.InheritOnly) == 0)
-                throw new IOException("The CoreDC state directory can be changed by an untrusted account.");
-        }
         var security = new MutexSecurity();
         security.AddAccessRule(new MutexAccessRule(administrators, MutexRights.FullControl, AccessControlType.Allow));
         security.AddAccessRule(new MutexAccessRule(system, MutexRights.FullControl, AccessControlType.Allow));

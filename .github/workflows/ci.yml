@@ -27,7 +27,7 @@ jobs:
           version=$(cat VERSION.txt)
           printf 'using System.Reflection; [assembly: AssemblyInformationalVersion("%s")]\n' "$version" > "$RUNNER_TEMP/Version.cs"
           mcs -nologo -warnaserror -optimize -platform:x64 -r:System.Web.Extensions -r:System.Security \
-            -out:"$RUNNER_TEMP/CoreDC.exe" cli/CoreDC.cs cli/UpdateSettings.cs cli/MsiAuthenticode.cs "$RUNNER_TEMP/Version.cs"
+            -out:"$RUNNER_TEMP/CoreDC.exe" cli/*.cs "$RUNNER_TEMP/Version.cs"
           python3 packaging/build_msi.py --tag "staging/v$version-test.1" \
             --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC.msi"
           msiinfo export "$RUNNER_TEMP/CoreDC.msi" Property | tr -d '\r' | tee "$RUNNER_TEMP/Property.idt"

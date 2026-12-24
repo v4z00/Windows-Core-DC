@@ -60,14 +60,29 @@ internal static class MsiAuthenticode
         internal IntPtr ClientData;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Dispatch
+    {
+        internal uint Size;
+        internal IntPtr Reserved;
+        internal IntPtr Get;
+        internal IntPtr Put;
+        internal IntPtr Create;
+        internal IntPtr Verify;
+        internal IntPtr Remove;
+    }
+
     [DllImport(Crypt32, CharSet = CharSet.Unicode, ExactSpelling = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CryptSIPRetrieveSubjectGuid(string fileName, IntPtr file, out Guid subjectType);
 
     [DllImport(Crypt32, ExactSpelling = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CryptSIPGetSignedDataMsg(
-        ref Subject subject, out uint encoding, uint index, ref uint size, [Out] byte[] signature);
+    private static extern bool CryptSIPLoad(ref Guid subjectType, uint flags, ref Dispatch dispatch);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private delegate bool GetSignedData(ref Subject subject, out uint encoding, uint index, ref uint size, [Out] byte[] signature);
 
     [DllImport(Crypt32, CharSet = CharSet.Ansi, ExactSpelling = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
@@ -75,9 +90,9 @@ internal static class MsiAuthenticode
         uint encoding, string structureType, byte[] encoded, uint encodedSize, uint flags,
         IntPtr decodeParameters, out IntPtr decoded, ref uint size);
 
-    [DllImport(Crypt32, ExactSpelling = true)]
+    [UnmanagedFunctionPointer(CallingConvention.Winapi, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool CryptSIPVerifyIndirectData(ref Subject subject, IntPtr indirectData);
+    private delegate bool VerifyIndirectData(ref Subject subject, IntPtr indirectData);
 
     [DllImport("kernel32.dll", ExactSpelling = true)]
     private static extern IntPtr LocalFree(IntPtr buffer);
@@ -90,6 +105,11 @@ internal static class MsiAuthenticode
         Guid type;
         if (!CryptSIPRetrieveSubjectGuid(fullPath, IntPtr.Zero, out type))
             throw new InvalidDataException("Windows could not identify the MSI signature provider.");
+        var dispatch = new Dispatch { Size = (uint)Marshal.SizeOf(typeof(Dispatch)) };
+        if (!CryptSIPLoad(ref type, 0, ref dispatch) || dispatch.Get == IntPtr.Zero || dispatch.Verify == IntPtr.Zero)
+            throw new InvalidDataException("Windows could not load the MSI signature provider.");
+        var get = (GetSignedData)Marshal.GetDelegateForFunctionPointer(dispatch.Get, typeof(GetSignedData));
+        var verify = (VerifyIndirectData)Marshal.GetDelegateForFunctionPointer(dispatch.Verify, typeof(VerifyIndirectData));
 
         var subject = new Subject
         {
@@ -105,10 +125,10 @@ internal static class MsiAuthenticode
             subject.FileName = Marshal.StringToHGlobalUni(fullPath);
             uint size = 0;
             uint encoding;
-            if (!CryptSIPGetSignedDataMsg(ref subject, out encoding, 0, ref size, null) || size == 0 || size > 1024 * 1024)
+            if (!get(ref subject, out encoding, 0, ref size, null) || size == 0 || size > 1024 * 1024)
                 throw new InvalidDataException("No valid embedded MSI signature was found.");
             var bytes = new byte[size];
-            if (!CryptSIPGetSignedDataMsg(ref subject, out encoding, 0, ref size, bytes) || size == 0 || size > bytes.Length)
+            if (!get(ref subject, out encoding, 0, ref size, bytes) || size == 0 || size > bytes.Length)
                 throw new InvalidDataException("Could not read the embedded MSI signature.");
             if (size != bytes.Length)
                 Array.Resize(ref bytes, (int)size);
@@ -136,9 +156,12 @@ internal static class MsiAuthenticode
                 IntPtr.Zero, out indirect, ref decodedSize))
                 throw new InvalidDataException("Invalid Authenticode signed file digest.");
             var signed = (IndirectData)Marshal.PtrToStructure(indirect, typeof(IndirectData));
-            if (Marshal.PtrToStringAnsi(signed.DigestAlgorithm.Oid) != Sha256Oid || signed.Digest.Size != 32
-                || !CryptSIPVerifyIndirectData(ref subject, indirect))
-                throw new InvalidDataException("The embedded Authenticode signature does not match the MSI contents.");
+            if (Marshal.PtrToStringAnsi(signed.DigestAlgorithm.Oid) != Sha256Oid || signed.Digest.Size != 32)
+                throw new InvalidDataException("The Authenticode file digest must use SHA-256.");
+            subject.DigestAlgorithm = signed.DigestAlgorithm;
+            if (!verify(ref subject, indirect))
+                throw new InvalidDataException("Windows rejected the embedded Authenticode file digest ("
+                    + Marshal.GetLastWin32Error() + ").");
         }
         finally
         {

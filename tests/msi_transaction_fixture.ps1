@@ -62,24 +62,19 @@ $negative = Start-Process -FilePath $exe -ArgumentList "verify-msi-signature `"$
     -Wait -PassThru -NoNewWindow
 if ($negative.ExitCode -eq 0) { throw 'The MSI was accepted with the wrong policy fingerprint.' }
 
-# Existing state is seeded explicitly: migration and first-install provisioning
-# are separate tests once the corresponding installer actions are wired in.
-$acl = New-Object Security.AccessControl.DirectorySecurity
-$acl.SetAccessRuleProtection($true, $false)
-$admins = [Security.Principal.SecurityIdentifier]::new('S-1-5-32-544')
-$system = [Security.Principal.SecurityIdentifier]::new('S-1-5-18')
-$acl.SetOwner($admins)
-foreach ($sid in $admins, $system) {
-    $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new(
-        $sid, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow'))
+$legacy = Join-Path $env:RUNNER_TEMP 'core-dc-legacy-settings.json'
+[IO.File]::WriteAllText($legacy, '{"SchemaVersion":1,"Environment":{},"Health":{"HealthLogName":"fixture-health.json"},"Autostart":{}}')
+$null = & $exe migrate --from-config $legacy
+if ($LASTEXITCODE -ne 0) { throw 'Legacy configuration import failed.' }
+$config = Join-Path $state 'config\settings.json'
+if ((Get-FileHash -LiteralPath $config).Hash -ne (Get-FileHash -LiteralPath $legacy).Hash) {
+    throw 'The migration changed the legacy settings bytes.'
 }
-$null = [IO.Directory]::CreateDirectory($state, $acl)
-$null = [IO.Directory]::CreateDirectory((Join-Path $state 'config'))
+$null = & $exe setup
+if ($LASTEXITCODE -ne 0) { throw 'Idempotent setup failed after migration.' }
 $null = [IO.Directory]::CreateDirectory((Join-Path $state 'release-trust'))
 $trustFixture = Join-Path $state 'release-trust\fixture.json'
 [IO.File]::WriteAllText($trustFixture, '{"fixture":true}')
-$config = Join-Path $state 'config\settings.json'
-[IO.File]::WriteAllText($config, '{"Health":{"HealthLogName":"fixture-health.json"}}')
 $snapshot = Join-Path $state 'fixture-health.json'
 [IO.File]::WriteAllText($snapshot, '{"schema":1,"updated_utc":"2026-01-01T00:00:00Z","status":"success"}')
 $database = Join-Path $state 'jobs.sqlite3'

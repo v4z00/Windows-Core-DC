@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "a5038440daaab1998d567eb13a517d1173d9a702363bbda07038973e5cac82ef",
+      "sha256": "1e002f2dcbf32b014cbc4ab906278589b9c7b27eeb5c102fd53154aa048041a5",
       "mode": "0644"
     },
     ".gitignore": {
@@ -67,19 +67,23 @@
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
-      "sha256": "0f8b4070efa0b4077b7db20b858c8af6521b89774412cec3f30673fb2dbc9da2",
+      "sha256": "ee7e27fbe6323aab49aaf45ca89bd3206f062731b13d75fddf97804703677083",
+      "mode": "0644"
+    },
+    "cli/InstallationState.cs": {
+      "sha256": "73466979eb0e13a490ab3fca764ce64c6b8607874d22e31ac5c3b789bbb7b2d4",
       "mode": "0644"
     },
     "cli/MsiAuthenticode.cs": {
-      "sha256": "ae8ee783b0553a13726cb07bf6e0fe00ac7200a9b227a03a59590b7e12ea2383",
+      "sha256": "ad1120f07ec6ef038cd0fd6d7577acfd089ebbc6ce62041af757d5e9c0b1867a",
       "mode": "0644"
     },
     "cli/UpdateSettings.cs": {
-      "sha256": "5284cc7967c64e4b68e1acbb7368c301c21edaf0618734125a50a5feb39f7588",
+      "sha256": "5be313ef539ae1007defb807d35ad2b8901a706dee7d5fb92bc6a40be065f81b",
       "mode": "0644"
     },
     "cli/build.ps1": {
-      "sha256": "4e5a917a42ff6423df3ade8703f358b5c1ae31048de665cd31014a93c4a2efb8",
+      "sha256": "99063a44d3c324d5130a4c1a5dc8b1d1dda683db07957db5d267063ef1d47dfa",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -383,7 +387,7 @@
       "mode": "0644"
     },
     "tests/msi_transaction_fixture.ps1": {
-      "sha256": "0cd8a008ca4ecbd189fe244452f1acbf9441b8fc697102968152cdfac00f939c",
+      "sha256": "6d8f498eef14d7571c9923a3fada2140e3ba4b1bc83fa46279732c9dd1883711",
       "mode": "0644"
     },
     "tests/pester/ADAccountActions.Tests.ps1": {

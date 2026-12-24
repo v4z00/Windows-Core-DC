@@ -28,6 +28,8 @@ internal static class CoreDC
             Console.WriteLine("CoreDC config get [--json]");
             Console.WriteLine("CoreDC config set auto|controller|pinned stable|staging [tag]");
             Console.WriteLine("CoreDC update check [--json]");
+            Console.WriteLine("CoreDC setup");
+            Console.WriteLine("CoreDC migrate [--from-config PATH]");
             return 0;
         }
 
@@ -46,6 +48,16 @@ internal static class CoreDC
                 return CheckUpdate(args.Length == 3);
             if (command == "health" && args.Length == 1)
                 return RunHealth();
+            if ((command == "setup" || command == "migrate") && args.Length == 1)
+            {
+                Console.WriteLine(InstallationState.Initialize(StateDirectory, null, command == "migrate"));
+                return 0;
+            }
+            if (command == "migrate" && args.Length == 3 && args[1] == "--from-config")
+            {
+                Console.WriteLine(InstallationState.Initialize(StateDirectory, args[2], true));
+                return 0;
+            }
             bool asJson = false;
             int limit = 20;
             string query = "status";
@@ -136,7 +148,7 @@ internal static class CoreDC
             path = Path.Combine(StateDirectory, "config", "settings.json");
             if (!File.Exists(path))
             {
-                string legacy = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory), "CoreDCSuite", "config", "settings.json");
+                string legacy = InstallationState.LegacySettings;
                 path = File.Exists(legacy) ? legacy : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config", "settings.json");
             }
         }
