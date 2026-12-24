@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "dd0e99ee446bcace3e8c6411991873040cece2231a6d57cd81fff0c5996846f9",
+      "sha256": "86817f76549c89335b351890a93aa2643699fbb16da1ecc368cd764295710f96",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -107,15 +107,15 @@
       "mode": "0644"
     },
     "integration/core-dc.json": {
-      "sha256": "dbb8855a15746bd2e0715dc06693c56bd751fd803d2603abad05c12047381434",
+      "sha256": "a29a63fe0e09f4d8fc1d94696f4c4b5cc5c76d6c217b6e8e4a4d0b26a36c8eb4",
       "mode": "0644"
     },
     "integration/core-dc.md": {
-      "sha256": "511253ef2955cb9f88b74ca7c33056901dcbd6f59802b287902e044a3bb03b0b",
+      "sha256": "ca677a5e459e09f095a9b2ea3b6c57112ce05618beabac0a61fe20b2edf100b3",
       "mode": "0644"
     },
     "integration/core-dc.sh": {
-      "sha256": "42050d4a58c9212da3e2392e9eeffafa4435849954915e863285a6d8e3d70373",
+      "sha256": "b4fa3726c5de26dbab47d8cadcb2609fa3121e86a54b825c8177c34267017df0",
       "mode": "0755"
     },
     "packaging/build_msi.py": {
@@ -411,7 +411,7 @@
       "mode": "0644"
     },
     "tests/test_core_suite.py": {
-      "sha256": "684fe664f03e006515a9de9121c6967d1fad9e7cd9baa1c617ac3f7ac925a36c",
+      "sha256": "3a4e991b93f5f5d55dc11fc5bf8855ffe8999d17555ebf21f6df310bde98ab1c",
       "mode": "0644"
     },
     "tests/test_hardening_structure.py": {

@@ -56,14 +56,66 @@ class Core(unittest.TestCase):
                 self.assertTrue(translation['fields'][field]['description'])
 
         exports = {target: source for source, target in addon['exports'].items()}
-        deploy = f'{addon["mount_prefix"]}/deploy.yml'
-        self.assertIn(deploy, command['requires'])
-        self.assertLessEqual({addon['exports'][registry_path], command['handler'], deploy}, set(metadata['sources']))
+        self.assertIn('roles/core_dc_msi/tasks/main.yml', command['requires'])
+        self.assertNotIn(f'{addon["mount_prefix"]}/deploy.yml', command['requires'])
+        self.assertCountEqual(metadata['sources'], [addon['exports'][registry_path], command['handler']])
         self.assertCountEqual(metadata['sources'], metadata['source_hashes'])
         for installed_path, expected in metadata['source_hashes'].items():
             with self.subTest(source=installed_path):
                 repo_path = exports.get(installed_path, installed_path.removeprefix(addon['mount_prefix'] + '/'))
                 self.assertEqual(hashlib.sha256((ROOT / repo_path).read_bytes()).hexdigest(), expected)
+
+    def test_controller_command_routes_only_exact_targets_to_msi(self):
+        cases = (
+            (('--limit', 'dc-a,dc-b', '--check'), 'dc-a\ndc-b', True, 0),
+            (('--limit', 'dc-a'), 'dc-a', True, 0),
+            (('--limit', 'dc-a,dc-b'), 'dc-a', True, 2),
+            (('--limit', 'dc-a'), 'dc-a\ndc-b', True, 2),
+            (('--limit', 'dc-a', '--limit', 'dc-b'), 'dc-b', True, 2),
+            (('--limit', 'dc-*'), 'dc-a', True, 2),
+            (('--limit', 'dc-a', '-e', 'change_settings=true'), 'dc-a', True, 2),
+            (('--limit',), '', True, 2),
+            (('--check',), '', True, 2),
+            (('--limit', 'dc-a'), 'dc-a', False, 1),
+        )
+        for args, hosts, site_exists, expected in cases:
+            with self.subTest(args=args, hosts=hosts, site_exists=site_exists), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                site = root / '.local/core-dc-msi'
+                playbook = site / 'manage-dcs.yml'
+                if site_exists:
+                    site.mkdir(parents=True)
+                    playbook.touch()
+                helpers = root / 'lib/control/helpers.sh'
+                helpers.parent.mkdir(parents=True)
+                helpers.write_text(
+                    'selected_playbook_hosts() { LC_ALL=C sort -u; }\n'
+                    'ansible-playbook() {\n'
+                    '    printf "%s\\n" "$@" > "$CONTROL_PROJECT_ROOT/preflight"\n'
+                    '    printf "%s\\n" "$TEST_HOSTS"\n'
+                    '}\n'
+                    'run_playbook_logged() {\n'
+                    '    printf "%s\\n" "$ANSIBLE_ROLES_PATH" "$@" > "$CONTROL_PROJECT_ROOT/call"\n'
+                    '}\n',
+                    encoding='utf-8',
+                )
+                result = subprocess.run(
+                    ['bash', str(ROOT / 'integration/core-dc.sh'), *args],
+                    env=dict(os.environ, CONTROL_PROJECT_ROOT=tmp, TEST_HOSTS=hosts),
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, expected, result.stderr)
+                call = root / 'call'
+                if expected:
+                    self.assertFalse(call.exists())
+                else:
+                    play_args = [str(playbook), '--limit', args[1], '--forks', '1', *args[2:]]
+                    self.assertEqual((root / 'preflight').read_text().splitlines(), play_args + ['--list-hosts'])
+                    self.assertEqual(
+                        call.read_text().splitlines(),
+                        [f'{site / "roles"}:{root / "roles"}', 'core-dc', *play_args],
+                    )
 
     def test_addon_is_independent_and_contains_no_private_configuration(self):
         meta = json.loads((ROOT / 'controller-addon.json').read_text())

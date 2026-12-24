@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Route the controller's `core-dc` command through the serial CoreDC MSI site
+  playbook. Requires Allgm's `core_dc_msi` role and a locally provisioned
+  `.local/core-dc-msi/manage-dcs.yml`. Explicit inventory targets must match
+  exactly; the command stops if the MSI playbook is unavailable.
+
 ## 0.1.17 – First-install MSI bootstrap
 
 - The Stable bootstrap verifies the release and MSI before installation, then

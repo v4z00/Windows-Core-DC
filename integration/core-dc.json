@@ -3,12 +3,12 @@
   "commands": [
     {
       "name": "core-dc",
-      "description": "Deploy the independent Core DC administration suite",
+      "description": "Manage Core DC through the site MSI playbook",
       "handler": "bin/control.d/core-dc.sh",
       "feature": null,
       "requires": [
         "lib/control/helpers.sh",
-        "playbooks/windows/core_dc/deploy.yml"
+        "roles/core_dc_msi/tasks/main.yml"
       ],
       "aliases": []
     }
