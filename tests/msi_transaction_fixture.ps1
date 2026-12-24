@@ -38,6 +38,7 @@ function Invoke-MsiFixture {
 Invoke-MsiFixture -Operation '/i' -File 'CoreDC.msi' -Expected 0
 $first = & $exe version --json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $first.tag -notlike '*-test.1') { throw 'First MSI version not installed.' }
+if ($first.product_code -ine $product.ProductCode) { throw 'CLI package identity differs from Windows Installer.' }
 if (Test-Path -LiteralPath $state) { throw 'The file-only MSI created CoreDC runtime state.' }
 
 # The disposable certificate is deliberately never added to a trusted root store.

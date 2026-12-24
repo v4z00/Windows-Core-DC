@@ -552,6 +552,7 @@ function Get-CoreVerifiedMsi {
     if ($manifest.schema -cne 'coredc-msi-release-v1' -or $manifest.tag -cne $Release.Tag -or
         $manifest.commit -cne $VerifiedTag.Commit -or $hash -cnotmatch '\A[0-9a-f]{64}\z' -or
         $manifest.publisher_thumbprint -cnotmatch '\A[0-9A-F]{40}\z' -or
+        $manifest.product_code -cnotmatch '\A\{[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\}\z' -or
         $manifest.windows_installer_version -cnotmatch '\A[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,5}\z') {
         throw 'The MSI manifest does not describe the verified release.'
     }
@@ -572,10 +573,14 @@ function Get-CoreVerifiedMsi {
         -ReceiptThumbprint $manifest.publisher_thumbprint
     $properties = Get-CoreMsiProperties $msi
     if ($properties.ProductVersion -cne $msiVersion.ToString() -or
+        $properties.ProductCode -ine $manifest.product_code -or
         $properties.UpgradeCode -ine '{C82957F7-8182-4E16-ACC6-7A8EF4EC25B3}') {
-        throw 'MSI ProductVersion or UpgradeCode does not match CoreDC.'
+        throw 'MSI ProductCode, ProductVersion or UpgradeCode does not match the CoreDC release.'
     }
-    return [pscustomobject]@{ Tag = $Release.Tag; Commit = $VerifiedTag.Commit; MsiVersion = $msiVersion.ToString(); Path = $msi }
+    return [pscustomobject]@{
+        Tag = $Release.Tag; Commit = $VerifiedTag.Commit; MsiVersion = $msiVersion.ToString()
+        ProductCode = $properties.ProductCode; Sha256 = $hash; Path = $msi
+    }
 }
 
 function Test-CoreMsiAuthenticode {
@@ -597,7 +602,7 @@ function Get-CoreMsiProperties {
     try {
         $database = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($Path, 0))
         $values = @{}
-        foreach ($name in 'ProductVersion', 'UpgradeCode') {
+        foreach ($name in 'ProductCode', 'ProductVersion', 'UpgradeCode') {
             $query = 'SELECT `Value` FROM `Property` WHERE `Property` = ''{0}''' -f $name
             $view = $database.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $database, @($query))
             $record = $null

@@ -67,7 +67,7 @@
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
-      "sha256": "aaf467db08e2fd944ec38636a8f8ab2ec8ad24d129fe5324adb14a3ce506ef6d",
+      "sha256": "d89878c4959e8c05198ae46aa4ab24151e310b6a8d599d5cea6aa329c905fa45",
       "mode": "0644"
     },
     "cli/InstallationState.cs": {
@@ -103,7 +103,7 @@
       "mode": "0644"
     },
     "install.ps1": {
-      "sha256": "7986fc37f65088edd80b57ad15fe25fc1a352e568926c1ac92a8261481b8983c",
+      "sha256": "c8fd50a94f26564cfc6b76e11bc94bb903542d6439949c6b7ff6f1e5a7e4dbf4",
       "mode": "0644"
     },
     "integration/core-dc.json": {
@@ -119,11 +119,11 @@
       "mode": "0755"
     },
     "packaging/build_msi.py": {
-      "sha256": "691967ae1cbad109b9144c95a47f4e8655a30c5fc4f3cf74443c0f589a948781",
+      "sha256": "9689fd1cc698f3f5e99226311d7eb885ab1d9fc886066efec85edff298753509",
       "mode": "0644"
     },
     "packaging/release_manifest.py": {
-      "sha256": "af393e41f11ff8812c9dfe19f05c52a89b459abe1188b94039f229c15ff5fa86",
+      "sha256": "3a14ec3aee6e0a5eb4d97afe4d2c23f8a1351f11895e5a5ec092d12e94e2bbf1",
       "mode": "0644"
     },
     "roles/core_dc_suite/defaults/main.yml": {
@@ -391,7 +391,7 @@
       "mode": "0644"
     },
     "tests/msi_transaction_fixture.ps1": {
-      "sha256": "dbad3e747f0af75234559de764c0fd8e6a6a0d3ae779725a7d6f72b6cb70c91a",
+      "sha256": "367513afd1990545de76e88f3c63ad7fceddbfcf448e93eaff7620c23e078b15",
       "mode": "0644"
     },
     "tests/pester/ADAccountActions.Tests.ps1": {
@@ -399,7 +399,7 @@
       "mode": "0644"
     },
     "tests/pester/GitHubInstaller.Tests.ps1": {
-      "sha256": "d94ddd37b104246f00996fbc673b8d1ccefb308d4a01437c8a9f437a8b977707",
+      "sha256": "d0259c15ce724404e58f561e017d83fbf4875b38aa680cb005c13e84e2e00d3d",
       "mode": "0644"
     },
     "tests/pester/Ownership.Tests.ps1": {

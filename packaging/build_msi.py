@@ -39,6 +39,10 @@ def identity(name):
     return str(uuid.uuid5(UPGRADE_CODE, name)).upper()
 
 
+def product_code(tag):
+    return '{' + identity(f'product/{tag}') + '}'
+
+
 def add_payload(payload, executable):
     shutil.copyfile(executable, payload / 'CoreDC.exe')
     suite = ROOT / 'src/CoreDCSuite'
@@ -69,7 +73,7 @@ def author(stage, tag, msi_version):
     product = element(
         wix,
         'Product',
-        Id=identity(f'product/{tag}'),
+        Id=product_code(tag).strip('{}'),
         Name='CoreDC',
         Language='1033',
         Version=msi_version,
@@ -154,10 +158,8 @@ def main():
         add_payload(payload, executable)
         shutil.copyfile(ROOT / 'install.ps1', payload / 'Verify-CoreDCPackage.ps1')
         shutil.copyfile(ROOT / 'cli/Setup-CoreDCTasks.ps1', payload / 'Setup-CoreDCTasks.ps1')
-        (payload / 'package.json').write_text(
-            json.dumps({'tag': args.tag, 'msi_version': msi_version}, sort_keys=True) + '\n',
-            encoding='utf-8',
-        )
+        metadata = {'tag': args.tag, 'msi_version': msi_version, 'product_code': product_code(args.tag)}
+        (payload / 'package.json').write_text(json.dumps(metadata, sort_keys=True) + '\n', encoding='utf-8')
         author(stage, args.tag, msi_version)
         # The executable comes from the build environment; all arguments are fixed.
         subprocess.run(  # noqa: S603

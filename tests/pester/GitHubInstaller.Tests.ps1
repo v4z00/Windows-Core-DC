@@ -477,6 +477,7 @@ Describe 'MSI release verification' {
         $script:manifest = @{
             schema = 'coredc-msi-release-v1'; tag = $script:tag.Tag; commit = $script:verified.Commit
             windows_installer_version = '0.1.4095'; publisher_thumbprint = $script:thumbprint
+            product_code = '{17165979-23CA-48E1-A050-F463DBB00E06}'
             files = @{ 'CoreDC.msi' = (Get-FileHash -LiteralPath $fixture).Hash.ToLowerInvariant() }
         }
         Mock Get-CoreGitHubJson {
@@ -494,12 +495,16 @@ Describe 'MSI release verification' {
         }
         Mock Invoke-CoreSshKeygen { @{ ExitCode = 0; Text = "Good signature with fixture $script:fingerprint`n" } }
         Mock Test-CoreMsiAuthenticode {}
-        Mock Get-CoreMsiProperties { @{ ProductVersion = '0.1.4095'; UpgradeCode = '{C82957F7-8182-4E16-ACC6-7A8EF4EC25B3}' } }
+        Mock Get-CoreMsiProperties {
+            @{ ProductVersion = '0.1.4095'; UpgradeCode = '{C82957F7-8182-4E16-ACC6-7A8EF4EC25B3}'
+                ProductCode = '{17165979-23CA-48E1-A050-F463DBB00E06}' }
+        }
     }
 
     It 'accepts an authenticated receipt bound to the exact tag and public installer' {
         $result = Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage '0.1.3839'
         $result.Commit | Should -Be $script:verified.Commit
+        $result.ProductCode | Should -Be '{17165979-23CA-48E1-A050-F463DBB00E06}'
         Should -Invoke Invoke-CoreSshKeygen -ParameterFilter { $Arguments -like '*-r "fixture-revoked"*' } -Times 1
         Should -Invoke Test-CoreMsiAuthenticode -ParameterFilter { $PolicyFingerprint -ceq ('d' * 64) } -Times 1
     }
@@ -528,6 +533,15 @@ Describe 'MSI release verification' {
         { Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage } |
             Should -Throw '*must pin*'
         Should -Invoke Save-CoreMsiAsset -Times 0
+    }
+
+    It 'rejects a package with a different ProductCode than the signed receipt' {
+        Mock Get-CoreMsiProperties {
+            @{ ProductVersion = '0.1.4095'; UpgradeCode = '{C82957F7-8182-4E16-ACC6-7A8EF4EC25B3}'
+                ProductCode = '{E4385DB9-E602-4F02-9050-E89B1357A8CE}' }
+        }
+        { Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage } |
+            Should -Throw '*MSI ProductCode*'
     }
 }
 

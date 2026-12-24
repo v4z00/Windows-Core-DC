@@ -100,7 +100,8 @@ internal static class CoreDC
                 {
                     version = build.InformationalVersion,
                     tag = package == null ? null : package.tag,
-                    msi_version = package == null ? null : package.msi_version
+                    msi_version = package == null ? null : package.msi_version,
+                    product_code = package == null ? null : package.product_code
                 }) : build.InformationalVersion);
                 return 0;
             }
@@ -218,7 +219,8 @@ internal static class CoreDC
                 Console.WriteLine(Json.Serialize(new
                 {
                     mode = settings.mode, channel = settings.channel, installed = installed.tag,
-                    available = available, tag = candidate.Tag, candidate.Commit
+                    available = available, tag = candidate.Tag, candidate.Commit,
+                    msi_version = candidate.MsiVersion, product_code = candidate.ProductCode
                 }));
             else
                 Console.WriteLine(available ? "Verified update: " + candidate.Tag : "Installed version is current.");
@@ -344,12 +346,14 @@ internal sealed class PackageInfo
 {
     public string tag { get; set; }
     public string msi_version { get; set; }
+    public string product_code { get; set; }
 }
 
 internal sealed class VerifiedPackage
 {
     public string Tag { get; set; }
     public string MsiVersion { get; set; }
+    public string ProductCode { get; set; }
     public string Commit { get; set; }
 }
 

@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from build_msi import versions
+from build_msi import product_code, versions
 
 SCHEMA = 'coredc-msi-release-v1'
 
@@ -34,6 +34,7 @@ def main():
         'tag': args.tag,
         'commit': args.commit,
         'windows_installer_version': windows_version,
+        'product_code': product_code(args.tag),
         'publisher_thumbprint': args.publisher_thumbprint.upper(),
         'files': {'CoreDC.msi': digest},
     }
