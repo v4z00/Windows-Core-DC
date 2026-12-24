@@ -83,6 +83,16 @@ if ($menu.Principal.LogonType.ToString() -ne 'Group' -or $menu.Actions[0].Argume
 }
 $healthTask = Get-ScheduledTask -TaskPath '\' -TaskName 'CoreDC health checks'
 if ($healthTask.Actions[0].Arguments -cne 'health') { throw 'The native setup did not register CoreDC health.' }
+$queued = & $exe update apply --json | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $queued.status -ne 'queued') { throw 'Could not queue a local update.' }
+$deadline = [DateTime]::UtcNow.AddSeconds(15)
+while (-not (Test-Path -LiteralPath $queued.result_path) -and [DateTime]::UtcNow -lt $deadline) {
+    Start-Sleep -Milliseconds 200
+}
+$result = Get-Content -LiteralPath $queued.result_path -Raw | ConvertFrom-Json
+if ($result.run_id -cne $queued.run_id -or $result.status -ne 'verification_failed' -or $null -ne $result.installer_exit) {
+    throw 'The update without provisioned trust did not report a verification failure.'
+}
 $null = [IO.Directory]::CreateDirectory((Join-Path $state 'release-trust'))
 $trustFixture = Join-Path $state 'release-trust\fixture.json'
 [IO.File]::WriteAllText($trustFixture, '{"fixture":true}')

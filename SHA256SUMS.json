@@ -67,7 +67,7 @@
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
-      "sha256": "d89878c4959e8c05198ae46aa4ab24151e310b6a8d599d5cea6aa329c905fa45",
+      "sha256": "b7c113a725f05ccbd92948f24373725b9c24fdb92777f2897993b2dce9405a21",
       "mode": "0644"
     },
     "cli/InstallationState.cs": {
@@ -103,7 +103,7 @@
       "mode": "0644"
     },
     "install.ps1": {
-      "sha256": "c8fd50a94f26564cfc6b76e11bc94bb903542d6439949c6b7ff6f1e5a7e4dbf4",
+      "sha256": "f5c8817dd9520a84e78612d1623ae2fdb0adb78d02e0b13d902a2c265ef5cba0",
       "mode": "0644"
     },
     "integration/core-dc.json": {
@@ -391,7 +391,7 @@
       "mode": "0644"
     },
     "tests/msi_transaction_fixture.ps1": {
-      "sha256": "367513afd1990545de76e88f3c63ad7fceddbfcf448e93eaff7620c23e078b15",
+      "sha256": "8476fbe37729f73eda5bc4e616484190ed9ff390f7627ab87bab996caee3b115",
       "mode": "0644"
     },
     "tests/pester/ADAccountActions.Tests.ps1": {

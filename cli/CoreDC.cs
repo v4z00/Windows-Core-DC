@@ -196,13 +196,16 @@ internal static class CoreDC
         };
         if (apply)
         {
+            string runId = Guid.NewGuid().ToString("N");
+            string result = Path.Combine(StateDirectory, "logs", "update-" + runId + ".json");
             using (var current = Process.GetCurrentProcess())
                 command.Arguments += " -ApplyVerifiedMsi -UpdateParentId " + current.Id.ToString(CultureInfo.InvariantCulture)
-                    + " -UpdateParentStart " + current.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture);
+                    + " -UpdateParentStart " + current.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture)
+                    + " -UpdateRunId " + runId;
             using (Process.Start(command)) { }
             Console.WriteLine(asJson
-                ? Json.Serialize(new { status = "queued", logs = Path.Combine(StateDirectory, "logs") })
-                : "Update queued. Its result will be recorded in the local CoreDC logs directory.");
+                ? Json.Serialize(new { status = "queued", run_id = runId, result_path = result })
+                : "Update queued. Result: " + result);
             return 0;
         }
         command.Arguments += " -Json";

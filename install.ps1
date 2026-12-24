@@ -27,6 +27,8 @@ param(
     [switch]$VerifyMsi,
     [switch]$KeepVerifiedMsi,
     [switch]$ApplyVerifiedMsi,
+    [ValidatePattern('\A[0-9a-f]{32}\z')]
+    [string]$UpdateRunId,
     [ValidateRange(1, [int]::MaxValue)]
     [int]$UpdateParentId,
     [ValidatePattern('\A[0-9]{1,19}\z')]
@@ -624,26 +626,15 @@ function Get-CoreMsiProperties {
 }
 
 function Invoke-CoreMsiUpdate {
-    param($Candidate, [string]$Channel, [int]$ParentId, [string]$ParentStart, [string]$InstalledVersion)
+    param($Candidate, [string]$Channel, [int]$ParentId, [string]$ParentStart, [string]$InstalledVersion,
+        [string]$InstallerLog, $Result)
 
     $parent = Get-Process -Id $ParentId -ErrorAction SilentlyContinue
     if ($parent -and $parent.StartTime.ToUniversalTime().Ticks.ToString() -ceq $ParentStart) {
         if (-not $parent.WaitForExit(15000)) { throw 'Close the previous CoreDC.exe before updating.' }
     }
 
-    $programData = [Environment]::GetFolderPath('CommonApplicationData')
     $program = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'CoreDC'
-    if (-not $PSScriptRoot.Equals($program, [StringComparison]::OrdinalIgnoreCase)) {
-        throw 'Apply can only be run using the installed CoreDC updater.'
-    }
-    $state = Join-Path $programData 'CoreDCSuite'
-    $logs = Join-Path $state 'logs'
-    if (-not (Test-Path -LiteralPath $logs)) { Initialize-CoreStageDirectory $logs }
-    Assert-CoreTrustAcl $logs -Directory
-    $id = [guid]::NewGuid().ToString('N')
-    $log = Join-Path $logs "msi-update-$id.log"
-    $resultPath = Join-Path $logs "update-$id.json"
-    $result = [ordered]@{ tag = $Candidate.Tag; status = 'failed'; installer_exit = $null; setup_exit = $null }
     $mutex = [Threading.Mutex]::new($false, 'Global\CoreDC.UpdateSettings')
     $locked = $false
     try {
@@ -670,25 +661,21 @@ function Invoke-CoreMsiUpdate {
 
         # Windows Installer serializes the actual transaction, including win_package.
         $msiexec = Join-Path ([Environment]::SystemDirectory) 'msiexec.exe'
-        $arguments = '/i "{0}" /qn /norestart REBOOT=ReallySuppress /l*v "{1}"' -f $Candidate.Path, $log
+        $arguments = '/i "{0}" /qn /norestart REBOOT=ReallySuppress /l*v "{1}"' -f $Candidate.Path, $InstallerLog
         $installer = Start-Process -FilePath $msiexec -ArgumentList $arguments -Wait -PassThru
         $result.installer_exit = $installer.ExitCode
         if ($installer.ExitCode -eq 3010) {
             $result.status = 'restart_required'
-            Write-Warning 'Windows Installer reported a pending restart. No restart was started.'
             return
         }
         if ($installer.ExitCode -ne 0) { throw "Windows Installer failed with exit code $($installer.ExitCode)." }
-        & $runner setup
+        & $runner setup | Out-Null
         $result.setup_exit = $LASTEXITCODE
         if ($LASTEXITCODE -ne 0) { throw 'Files were upgraded, but coredc setup failed.' }
         $result.status = 'success'
     } finally {
-        try { [IO.File]::WriteAllText($resultPath, ($result | ConvertTo-Json -Compress), $utf8) }
-        finally {
-            if ($locked) { $mutex.ReleaseMutex() }
-            $mutex.Dispose()
-        }
+        if ($locked) { $mutex.ReleaseMutex() }
+        $mutex.Dispose()
     }
 }
 
@@ -734,7 +721,7 @@ if (($KeepVerifiedMsi -or $ApplyVerifiedMsi -or $InstalledMsiVersion -or $Json) 
     throw 'MSI options require -VerifyMsi.'
 }
 if ($ApplyVerifiedMsi -and (-not $UpdateParentId -or -not $UpdateParentStart -or
-    -not $InstalledMsiVersion -or $KeepVerifiedMsi -or $Json)) {
+    -not $UpdateRunId -or -not $InstalledMsiVersion -or $KeepVerifiedMsi -or $Json)) {
     throw 'MSI apply requires an installed CoreDC invocation.'
 }
 if ($VerifyMsi) {
@@ -773,6 +760,21 @@ $trustDirectory = Join-Path $programData 'CoreDCSuite/release-trust'
 $minimumKey = Get-CoreVersionKey $bootstrapMinimum
 $keepStage = $false
 $stageCreated = $false
+$result = $null
+if ($ApplyVerifiedMsi) {
+    $program = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'CoreDC'
+    if (-not $PSScriptRoot.Equals($program, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Apply can only be run using the installed CoreDC updater.'
+    }
+    $state = Join-Path $programData 'CoreDCSuite'
+    Assert-CoreTrustAcl $state -Directory
+    $logs = Join-Path $state 'logs'
+    if (-not (Test-Path -LiteralPath $logs)) { Initialize-CoreStageDirectory $logs }
+    Assert-CoreTrustAcl $logs -Directory
+    $resultPath = Join-Path $logs "update-$UpdateRunId.json"
+    $installerLog = Join-Path $logs "msi-update-$UpdateRunId.log"
+    $result = [ordered]@{ run_id = $UpdateRunId; tag = $null; status = 'verification_failed'; installer_exit = $null; setup_exit = $null }
+}
 try {
     Initialize-CoreStageDirectory $stage
     $stageCreated = $true
@@ -838,9 +840,13 @@ try {
                 $msi = Get-CoreVerifiedMsi -Client $client -RepoApi $repoApi -Release $release `
                     -VerifiedTag $verified -Trust $trust -Ssh $ssh -Stage $stage -InstalledVersion $InstalledMsiVersion
                 if ($ApplyVerifiedMsi) {
+                    $result.tag = $msi.Tag
+                    $result.status = 'skipped'
                     if ($PSCmdlet.ShouldProcess($msi.Tag, 'Install the verified CoreDC MSI')) {
+                        $result.status = 'failed'
                         Invoke-CoreMsiUpdate -Candidate $msi -Channel $release.Channel -ParentId $UpdateParentId `
-                            -ParentStart $UpdateParentStart -InstalledVersion $InstalledMsiVersion
+                            -ParentStart $UpdateParentStart -InstalledVersion $InstalledMsiVersion `
+                            -InstallerLog $installerLog -Result $result
                     }
                     return
                 }
@@ -918,11 +924,23 @@ try {
         }
     }
 } catch {
+    if ($result) {
+        $result.error_type = $_.Exception.GetBaseException().GetType().Name
+        exit 1
+    }
     # Keep the error and follow-up visible without dumping remote response bodies or credentials.
     Write-Warning $releaseHelp
     throw
 } finally {
-    if ($stageCreated -and -not $keepStage) {
-        Remove-Item -LiteralPath $stage -Recurse -Force -WhatIf:$false -Confirm:$false
+    try {
+        if ($result) {
+            $temporary = "$resultPath.tmp"
+            [IO.File]::WriteAllText($temporary, ($result | ConvertTo-Json -Compress), $utf8)
+            [IO.File]::Move($temporary, $resultPath)
+        }
+    } finally {
+        if ($stageCreated -and -not $keepStage) {
+            Remove-Item -LiteralPath $stage -Recurse -Force -WhatIf:$false -Confirm:$false
+        }
     }
 }
