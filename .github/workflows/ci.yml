@@ -120,6 +120,11 @@ jobs:
           fi
           python3 packaging/build_msi.py --tag "staging/v$version-test.2" \
             --exe "$RUNNER_TEMP/cli/cli-first/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC-upgrade.msi"
+          python3 packaging/build_msi.py --tag "v$version" \
+            --exe "$RUNNER_TEMP/cli/cli-first/CoreDC.exe" --output "$RUNNER_TEMP/stable-fixture/CoreDC.msi"
+          stable_version=$(PYTHONPATH=packaging python3 -c 'from build_msi import versions; import sys; print(versions(sys.argv[1])[1])' "v$version")
+          msiinfo export "$RUNNER_TEMP/stable-fixture/CoreDC.msi" Property |
+            tr -d '\r' | grep -Fx "ProductVersion"$'\t'"$stable_version"
       - name: Build the verified release candidate twice
         if: github.ref_type == 'tag'
         env:
