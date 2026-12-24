@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "8144fdf16705b20a6f08322525c289ca4d7b9c1bf6adf6cf97963bdcc1661577",
+      "sha256": "adc24b13f7fa346870fea2ba04b056eb70fdbb17d923a89485dd05e4abdc3cac",
       "mode": "0644"
     },
     ".gitignore": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "b416e06b76213bd2c113a57a55fc58a3987138005d85bc42578b76e8dde535d3",
+      "sha256": "24fc6a5e21e26e69a3af3d9c7a061094a78080674ab58ca81d0ab73165022b64",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -67,11 +67,11 @@
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
-      "sha256": "b7c113a725f05ccbd92948f24373725b9c24fdb92777f2897993b2dce9405a21",
+      "sha256": "93b7b1d17f3f904d258b9ea02fe9c8cc4d9b8c426f0c88a80797925c44175600",
       "mode": "0644"
     },
     "cli/InstallationState.cs": {
-      "sha256": "1276b6867a68b8d74f01850a817adbb41fef91369655d42864d8cf8b70a9ffe7",
+      "sha256": "be732bb2cbda72d58abfd0a124e3c2c5251f787d058fb706f92bdc75bebb91d5",
       "mode": "0644"
     },
     "cli/MsiAuthenticode.cs": {
@@ -83,7 +83,7 @@
       "mode": "0644"
     },
     "cli/UpdateSettings.cs": {
-      "sha256": "5be313ef539ae1007defb807d35ad2b8901a706dee7d5fb92bc6a40be065f81b",
+      "sha256": "82178df48ad875470918c70333e1bf922510ed07f9000a9ab64cf0f2dd553053",
       "mode": "0644"
     },
     "cli/build.ps1": {
@@ -119,7 +119,7 @@
       "mode": "0755"
     },
     "packaging/build_msi.py": {
-      "sha256": "10ae0e3479e369ec9473edb8a8c94a267c241e44884af61c32c1f18b3ae19931",
+      "sha256": "5eec0268c007e9d5768ff14d7809ee20edadba05a63b1d4ba8a2cce956d47b4c",
       "mode": "0644"
     },
     "packaging/release_manifest.py": {
@@ -391,7 +391,7 @@
       "mode": "0644"
     },
     "tests/msi_transaction_fixture.ps1": {
-      "sha256": "f2d39e270af1a4bf518c26ba97e6a6f20c7492af19769448cf66a595ce42118f",
+      "sha256": "8d06ece93937ecf0b785f2c3ae17c12a91adf82c83fd2be3c3003183777e6c4a",
       "mode": "0644"
     },
     "tests/pester/ADAccountActions.Tests.ps1": {
@@ -419,7 +419,7 @@
       "mode": "0644"
     },
     "tests/test_msi_authoring.py": {
-      "sha256": "c54b62988db8aaf1dbe14afb0024dc815ba6183a67aa8b70021c2f0e69dd5e0f",
+      "sha256": "d6336bb9fca49768c62bc9e8ab33feae2af664e34f304a341c74e85f34b4a530",
       "mode": "0644"
     },
     "tests/test_role_context.py": {

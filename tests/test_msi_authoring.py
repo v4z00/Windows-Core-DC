@@ -1,5 +1,8 @@
+import hashlib
 import importlib.util
+import json
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -51,3 +54,42 @@ def test_wix_authoring_preserves_the_upgrade_family_and_does_not_own_user_state(
         assert 'settings.json' not in files
         expected_ids.append(product.attrib['Id'])
     assert len(set(expected_ids)) == 2
+
+
+def test_externally_signed_scripts_are_complete_and_bound_to_the_source(tmp_path):
+    executable = tmp_path / 'CoreDC.exe'
+    executable.write_bytes(b'fixture')
+    payload = tmp_path / 'payload'
+    payload.mkdir()
+    MSI.add_payload(payload, executable)
+    archive = tmp_path / 'signed.zip'
+    files = {}
+    with zipfile.ZipFile(archive, 'w') as bundle:
+        for relative, source in MSI.payload_sources():
+            if relative.suffix.lower() not in {'.ps1', '.psm1', '.psd1'}:
+                continue
+            unsigned = source.read_bytes()
+            signed = unsigned + b'\n# signed-byte fixture\n'
+            bundle.writestr(relative.as_posix(), signed)
+            files[relative.as_posix()] = {
+                'source_sha256': hashlib.sha256(unsigned).hexdigest(),
+                'signed_sha256': hashlib.sha256(signed).hexdigest(),
+            }
+    tag = f'staging/v{VERSION}-test.1'
+    commit, pin = 'a' * 40, 'b' * 64
+    data = {
+        'schema': 'coredc-signed-scripts-v1',
+        'tag': tag,
+        'commit': commit,
+        'publisher_certificate_sha256': pin,
+        'archive_sha256': hashlib.sha256(archive.read_bytes()).hexdigest(),
+        'files': files,
+    }
+    receipt = tmp_path / 'signed.json'
+    receipt.write_text(json.dumps(data), encoding='utf-8')
+    MSI.add_signed_scripts(payload, archive, receipt, tag, commit, pin)
+    assert (payload / 'Verify-CoreDCPackage.ps1').read_bytes().endswith(b'# signed-byte fixture\n')
+    files.pop('Setup-CoreDCTasks.ps1')
+    receipt.write_text(json.dumps(data), encoding='utf-8')
+    with pytest.raises(ValueError, match='every PowerShell payload file'):
+        MSI.add_signed_scripts(payload, archive, receipt, tag, commit, pin)

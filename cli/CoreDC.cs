@@ -26,7 +26,9 @@ internal static class CoreDC
             Console.WriteLine("CoreDC version [--json]");
             Console.WriteLine("CoreDC health");
             Console.WriteLine("CoreDC config get [--json]");
+            Console.WriteLine("CoreDC config get --settings-hash");
             Console.WriteLine("CoreDC config set auto|controller|pinned stable|staging [tag]");
+            Console.WriteLine("CoreDC config set --settings-file PATH --if-sha256 HASH");
             Console.WriteLine("CoreDC update check [--json]");
             Console.WriteLine("CoreDC update apply [--json]");
             Console.WriteLine("CoreDC setup");
@@ -116,6 +118,18 @@ internal static class CoreDC
 
     private static int Configure(string[] args)
     {
+        if (args.Length == 3 && args[1] == "get" && args[2] == "--settings-hash")
+        {
+            Console.WriteLine(Json.Serialize(new { sha256 = InstallationState.SettingsHash(StateDirectory) }));
+            return 0;
+        }
+        if (args.Length == 6 && args[1] == "set" && args[2] == "--settings-file" && args[4] == "--if-sha256")
+        {
+            string hash;
+            bool changed = InstallationState.ReplaceSettings(StateDirectory, args[3], args[5], out hash);
+            Console.WriteLine(Json.Serialize(new { changed = changed, sha256 = hash }));
+            return 0;
+        }
         if ((args.Length == 2 || (args.Length == 3 && args[2] == "--json")) && args[1] == "get")
         {
             var settings = UpdateSettings.Load(StateDirectory);

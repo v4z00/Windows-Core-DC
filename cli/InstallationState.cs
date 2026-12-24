@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.AccessControl;
+using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Web.Script.Serialization;
 
 internal static class InstallationState
@@ -110,6 +112,52 @@ internal static class InstallationState
         return migrate || !input.EndsWith("settings.example.json", StringComparison.OrdinalIgnoreCase) ? "imported" : "initialized";
     }
 
+    internal static string SettingsHash(string root)
+    {
+        return Hash(ReadSettings(Path.Combine(root, "config", "settings.json"), true));
+    }
+
+    internal static bool ReplaceSettings(string root, string source, string expectedHash, out string newHash)
+    {
+        if (!Regex.IsMatch(expectedHash, @"\A[0-9a-fA-F]{64}\z"))
+            throw new ArgumentException("Expected a complete current settings SHA-256.");
+        AssertPrivateDirectory(root);
+        byte[] replacement = ReadSettings(source, true);
+        var settings = ParseSettings(replacement);
+        foreach (string required in new[] { "Install", "Cleanup", "Services", "Console", "FolderScan", "Signing", "Integration" })
+            if (!settings.ContainsKey(required))
+                throw new InvalidDataException("Replacement settings are missing " + required + ".");
+        newHash = Hash(replacement);
+        string target = Path.Combine(root, "config", "settings.json");
+        string temporary = Path.Combine(Path.GetDirectoryName(target), "settings-" + Guid.NewGuid().ToString("N") + ".tmp");
+        using (var mutex = UpdateSettings.AcquireLock())
+        {
+            try
+            {
+                string current = SettingsHash(root);
+                if (!String.Equals(current, expectedHash, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("CoreDC settings changed since they were reviewed.");
+                if (current == newHash)
+                    return false;
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    stream.Write(replacement, 0, replacement.Length);
+                File.Replace(temporary, target, null);
+                return true;
+            }
+            finally
+            {
+                try { File.Delete(temporary); }
+                finally { mutex.ReleaseMutex(); }
+            }
+        }
+    }
+
+    private static string Hash(byte[] bytes)
+    {
+        using (var sha256 = SHA256.Create())
+            return BitConverter.ToString(sha256.ComputeHash(bytes)).Replace("-", "");
+    }
+
     private static byte[] ReadSettings(string path, bool requirePrivate)
     {
         string full = Path.GetFullPath(path);
@@ -123,12 +171,17 @@ internal static class InstallationState
             AssertPrivateAcl(input.GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner));
         }
         byte[] bytes = File.ReadAllBytes(full);
-        string text = new UTF8Encoding(false, true).GetString(bytes).TrimStart(new[] { '\uFEFF' });
-        var settings = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text);
+        var settings = ParseSettings(bytes);
         object schema;
         if (settings == null || !settings.TryGetValue("SchemaVersion", out schema) || !Object.Equals(schema, 1)
             || !settings.ContainsKey("Environment") || !settings.ContainsKey("Health") || !settings.ContainsKey("Autostart"))
             throw new InvalidDataException("Unsupported or incomplete CoreDC settings file.");
         return bytes;
+    }
+
+    private static Dictionary<string, object> ParseSettings(byte[] bytes)
+    {
+        string text = new UTF8Encoding(false, true).GetString(bytes).TrimStart(new[] { '\uFEFF' });
+        return new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text);
     }
 }

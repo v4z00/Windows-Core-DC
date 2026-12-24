@@ -75,6 +75,17 @@ $config = Join-Path $state 'config\settings.json'
 if ((Get-FileHash -LiteralPath $config).Hash -ne (Get-FileHash -LiteralPath $legacy).Hash) {
     throw 'The migration changed the legacy settings bytes.'
 }
+$prior = & $exe config get --settings-hash | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or $prior.sha256 -cne (Get-FileHash -LiteralPath $config).Hash) { throw 'Incorrect config hash.' }
+$replacement = Join-Path $state 'config\incoming.json'
+[IO.File]::WriteAllText($replacement, (([IO.File]::ReadAllText($config)) + "`n"))
+$stale = Start-Process -FilePath $exe -ArgumentList "config set --settings-file `"$replacement`" --if-sha256 $('0' * 64)" `
+    -Wait -PassThru -NoNewWindow
+if ($stale.ExitCode -eq 0 -or (Get-FileHash -LiteralPath $config).Hash -cne $prior.sha256) { throw 'Stale write was accepted.' }
+$updated = & $exe config set --settings-file $replacement --if-sha256 $prior.sha256 | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or -not $updated.changed -or $updated.sha256 -cne (Get-FileHash -LiteralPath $replacement).Hash -or
+    (Get-FileHash -LiteralPath $config).Hash -cne $updated.sha256) { throw 'Config replacement did not preserve the approved bytes.' }
+Remove-Item -LiteralPath $replacement
 $null = & $exe setup
 if ($LASTEXITCODE -ne 0) { throw 'Idempotent setup failed after migration.' }
 $menu = Get-ScheduledTask -TaskPath '\' -TaskName 'CoreDC administrative console'

@@ -58,19 +58,8 @@ public sealed class UpdateSettings
         if (parent == null || (parent.Attributes & FileAttributes.ReparsePoint) != 0)
             throw new IOException("Invalid CoreDC state directory.");
         InstallationState.AssertPrivateDirectory(root);
-        var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
-        var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
-        var security = new MutexSecurity();
-        security.AddAccessRule(new MutexAccessRule(administrators, MutexRights.FullControl, AccessControlType.Allow));
-        security.AddAccessRule(new MutexAccessRule(system, MutexRights.FullControl, AccessControlType.Allow));
-        bool created;
-        using (var mutex = new Mutex(false, MutexName, out created, security))
+        using (var mutex = AcquireLock())
         {
-            bool acquired;
-            try { acquired = mutex.WaitOne(0); }
-            catch (AbandonedMutexException) { acquired = true; }
-            if (!acquired)
-                throw new IOException("Another CoreDC configuration change is already running.");
             string path = Path.Combine(root, "update.json");
             string temporary = Path.Combine(root, "update-" + Guid.NewGuid().ToString("N") + ".tmp");
             try
@@ -90,6 +79,29 @@ public sealed class UpdateSettings
                 try { File.Delete(temporary); }
                 finally { mutex.ReleaseMutex(); }
             }
+        }
+    }
+
+    internal static Mutex AcquireLock()
+    {
+        var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
+        var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
+        var security = new MutexSecurity();
+        security.AddAccessRule(new MutexAccessRule(administrators, MutexRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new MutexAccessRule(system, MutexRights.FullControl, AccessControlType.Allow));
+        bool created;
+        var mutex = new Mutex(false, MutexName, out created, security);
+        try
+        {
+            if (mutex.WaitOne(0))
+                return mutex;
+            throw new IOException("Another CoreDC update or configuration change is running.");
+        }
+        catch (AbandonedMutexException) { return mutex; }
+        catch
+        {
+            mutex.Dispose();
+            throw;
         }
     }
 }

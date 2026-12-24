@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import uuid
 import xml.etree.ElementTree as ET
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,8 +47,9 @@ def product_code(tag):
     return '{' + identity(f'product/{tag}') + '}'
 
 
-def add_payload(payload, executable):
-    shutil.copyfile(executable, payload / 'CoreDC.exe')
+def payload_sources():
+    yield Path('Verify-CoreDCPackage.ps1'), ROOT / 'install.ps1'
+    yield Path('Setup-CoreDCTasks.ps1'), ROOT / 'cli/Setup-CoreDCTasks.ps1'
     suite = ROOT / 'src/CoreDCSuite'
     for source in sorted(suite.rglob('*')):
         relative = source.relative_to(suite)
@@ -58,9 +60,55 @@ def add_payload(payload, executable):
         is_script = source.suffix.lower() in {'.ps1', '.psm1', '.psd1'}
         if not is_script and relative.as_posix() != 'config/settings.example.json':
             raise ValueError(f'Review the MSI payload inclusion for {relative}')
-        target = payload / 'suite' / relative
+        yield Path('suite') / relative, source
+
+
+def add_payload(payload, executable):
+    shutil.copyfile(executable, payload / 'CoreDC.exe')
+    for relative, source in payload_sources():
+        target = payload / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
+
+
+def add_signed_scripts(payload, archive, receipt, tag, commit, publisher_pin):
+    with receipt.open(encoding='utf-8') as receipt_file:
+        manifest = json.load(receipt_file)
+    if (
+        manifest.get('schema') != 'coredc-signed-scripts-v1'
+        or manifest.get('tag') != tag
+        or manifest.get('commit') != commit
+        or manifest.get('publisher_certificate_sha256') != publisher_pin
+        or not re.fullmatch(r'[0-9a-f]{40}', commit)
+        or not re.fullmatch(r'[0-9a-f]{64}', publisher_pin)
+    ):
+        raise ValueError('The signed-script receipt does not match the release identity and expected publisher')
+    with archive.open('rb') as signed_archive:
+        if hashlib.file_digest(signed_archive, 'sha256').hexdigest() != manifest.get('archive_sha256'):
+            raise ValueError('Signed script archive SHA-256 mismatch')
+    expected = {
+        path.as_posix(): source
+        for path, source in payload_sources()
+        if path.suffix.lower() in {'.ps1', '.psm1', '.psd1'}
+    }
+    files = manifest.get('files')
+    if not isinstance(files, dict) or set(files) != set(expected):
+        raise ValueError('The receipt must cover every PowerShell payload file exactly once')
+    with zipfile.ZipFile(archive) as signed:
+        members = [member for member in signed.infolist() if not member.is_dir()]
+        if sorted(member.filename for member in members) != sorted(expected):
+            raise ValueError('Unexpected, duplicate or missing signed script')
+        for member in members:
+            relative = member.filename
+            if member.file_size > 1024 * 1024:
+                raise ValueError(f'Signed script exceeds the size limit: {relative}')
+            record = files[relative]
+            if hashlib.sha256(expected[relative].read_bytes()).hexdigest() != record['source_sha256']:
+                raise ValueError(f'Signed script source does not match the release checkout: {relative}')
+            data = signed.read(member)
+            if hashlib.sha256(data).hexdigest() != record['signed_sha256']:
+                raise ValueError(f'Signed script SHA-256 mismatch: {relative}')
+            (payload / relative).write_bytes(data)
 
 
 def author(stage, tag, msi_version):
@@ -164,7 +212,14 @@ def main():
     parser.add_argument('--tag', required=True)
     parser.add_argument('--exe', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--signed-scripts', type=Path)
+    parser.add_argument('--signed-scripts-receipt', type=Path, help='Previously SSH-verified script signing receipt')
+    parser.add_argument('--commit')
+    parser.add_argument('--publisher-pin')
     args = parser.parse_args()
+    signed_options = (args.signed_scripts, args.signed_scripts_receipt, args.commit, args.publisher_pin)
+    if any(signed_options) and not all(signed_options):
+        parser.error('A signed-script build requires the archive, verified receipt, commit and publisher pin')
     _, msi_version = versions(args.tag)
     executable = args.exe.resolve(strict=True)
     if executable.name.lower() != 'coredc.exe' or not executable.is_file():
@@ -182,8 +237,8 @@ def main():
         payload = stage / 'payload'
         payload.mkdir()
         add_payload(payload, executable)
-        shutil.copyfile(ROOT / 'install.ps1', payload / 'Verify-CoreDCPackage.ps1')
-        shutil.copyfile(ROOT / 'cli/Setup-CoreDCTasks.ps1', payload / 'Setup-CoreDCTasks.ps1')
+        if all(signed_options):
+            add_signed_scripts(payload, *signed_options[:2], args.tag, args.commit, args.publisher_pin)
         metadata = {'tag': args.tag, 'msi_version': msi_version, 'product_code': product_code(args.tag)}
         (payload / 'package.json').write_text(json.dumps(metadata, sort_keys=True) + '\n', encoding='utf-8')
         package_id = author(stage, args.tag, msi_version)
