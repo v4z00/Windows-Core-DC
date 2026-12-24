@@ -419,7 +419,7 @@
       "mode": "0644"
     },
     "tests/test_msi_authoring.py": {
-      "sha256": "7f19667ae0e576fa16bd950de7b208845739fa1c13d0de6feb7e4d9827a298d0",
+      "sha256": "bb3860191a4e5b00eb470f4a5fca207cc423ca44e10c8dca45d97cbd1e2a4894",
       "mode": "0644"
     },
     "tests/test_role_context.py": {

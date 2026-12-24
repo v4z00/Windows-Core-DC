@@ -28,8 +28,15 @@ def test_stable_and_staging_versions_have_strict_msi_order():
 
 
 def test_msi_version_increases_at_each_release_boundary():
-    tags = ('staging/v0.1.15-test.5', 'v0.1.15', 'staging/v0.1.16-test.1',
-            'v0.1.16', 'staging/v0.2.0-test.1', 'v0.255.255', 'staging/v1.0.0-test.1')
+    tags = (
+        'staging/v0.1.15-test.5',
+        'v0.1.15',
+        'staging/v0.1.16-test.1',
+        'v0.1.16',
+        'staging/v0.2.0-test.1',
+        'v0.255.255',
+        'staging/v1.0.0-test.1',
+    )
     versions = [MSI.release_version(tag)[1] for tag in tags]
     assert versions == sorted(set(versions))
     assert versions[0] == (0, 1, 3845)
