@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added the initial standalone CLI and unsigned MSI build checks. The CLI
+  reads local job history and can store the update policy; it does not yet
+  apply updates. This is a staging-only build, not a customer installer.
+
 The native installer accepts a `DELETE` permission on a drive root used as an
 ancestor. It still rejects permissions that let an untrusted account remove
 or replace a child directory.

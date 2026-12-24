@@ -10,6 +10,31 @@ permissions:
   contents: read
 
 jobs:
+  msi:
+    name: MSI authoring check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wixl msitools mono-mcs libmono-system-web-extensions4.0-cil
+      - name: Build and inspect the unsigned MSI
+        run: |
+          version=$(cat VERSION.txt)
+          printf 'using System.Reflection; [assembly: AssemblyInformationalVersion("%s")]\n' "$version" > "$RUNNER_TEMP/Version.cs"
+          mcs -nologo -warnaserror -optimize -platform:x64 -r:System.Web.Extensions \
+            -out:"$RUNNER_TEMP/CoreDC.exe" cli/CoreDC.cs cli/UpdateSettings.cs "$RUNNER_TEMP/Version.cs"
+          python3 packaging/build_msi.py --tag "staging/v$version-test.1" \
+            --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC.msi"
+          msiinfo export "$RUNNER_TEMP/CoreDC.msi" Property | tee "$RUNNER_TEMP/Property.idt"
+          grep -Fx $'REBOOT\tReallySuppress' "$RUNNER_TEMP/Property.idt"
+          grep -Fi 'C82957F7-8182-4E16-ACC6-7A8EF4EC25B3' "$RUNNER_TEMP/Property.idt"
+          msiinfo export "$RUNNER_TEMP/CoreDC.msi" Upgrade
+
   checks:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest

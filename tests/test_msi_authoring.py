@@ -1,0 +1,49 @@
+import importlib.util
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = importlib.util.spec_from_file_location('build_msi', ROOT / 'packaging/build_msi.py')
+assert SPEC is not None and SPEC.loader is not None
+MSI = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MSI)
+VERSION = (ROOT / 'VERSION.txt').read_text(encoding='utf-8').strip()
+
+
+def test_stable_and_staging_versions_have_strict_msi_order():
+    tags = (f'staging/v{VERSION}-test.1', f'staging/v{VERSION}-test.254', f'v{VERSION}')
+    numbers = [tuple(map(int, MSI.versions(tag)[1].split('.'))) for tag in tags]
+    assert numbers[0] < numbers[1] < numbers[2]
+    with pytest.raises(ValueError):
+        MSI.versions(f'staging/v{VERSION}-test.255')
+    with pytest.raises(ValueError):
+        MSI.versions(f'v{VERSION}-test.1')
+    with pytest.raises(ValueError):
+        MSI.versions(f'staging/v{VERSION}')
+
+
+def test_wix_authoring_preserves_the_upgrade_family_and_does_not_own_user_state(tmp_path):
+    executable = tmp_path / 'CoreDC.exe'
+    executable.write_bytes(b'fixture')
+    payload = tmp_path / 'payload'
+    payload.mkdir()
+    MSI.add_payload(payload, executable)
+    expected_ids = []
+    namespace = {'w': MSI.WIX}
+    for tag in (f'staging/v{VERSION}-test.1', f'v{VERSION}'):
+        MSI.author(tmp_path, tag, MSI.versions(tag)[1])
+        tree = ET.parse(tmp_path / 'CoreDC.wxs')
+        product = tree.find('w:Product', namespace)
+        assert product is not None
+        assert product.attrib['UpgradeCode'] == str(MSI.UPGRADE_CODE).upper()
+        assert product.find("w:Property[@Id='REBOOT']", namespace).attrib['Value'] == 'ReallySuppress'
+        assert product.find('w:MajorUpgrade', namespace).attrib['Schedule'] == 'afterInstallInitialize'
+        assert product.find(".//w:Directory[@Id='ProgramFiles64Folder']", namespace) is not None
+        assert product.find(".//w:Directory[@Id='CommonAppDataFolder']", namespace) is None
+        files = {file.attrib['Name'] for file in product.findall('.//w:File', namespace)}
+        assert {'CoreDC.exe', 'settings.example.json'} <= files
+        assert 'settings.json' not in files
+        expected_ids.append(product.attrib['Id'])
+    assert len(set(expected_ids)) == 2

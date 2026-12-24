@@ -15,7 +15,7 @@
       "mode": "0755"
     },
     ".githooks/staging_manifest.py": {
-      "sha256": "8a666ef4e77237ff652584bc560b424da1aa060e0b180e2c84b3793d2fd47c12",
+      "sha256": "d7c5dc1be6e37b80c45e56cbbcc39dcdc5a47fbbcc4fde3a84daf2534db5fd3a",
       "mode": "0644"
     },
     ".github/CODEOWNERS": {
@@ -27,15 +27,15 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "df360f39eeac21de7a1e6359f250d3d45d5dd7dbf933c3a3206a44e7dee3b558",
+      "sha256": "56a8fffc47ed7f5463149d8e944bcc8a99233cb40addc3a91ae7e1d7a1ffe663",
       "mode": "0644"
     },
     ".gitignore": {
-      "sha256": "5b41d452088d010d2298f1985d989d0b7640efb16bcd1e0fa578cb1a9ae806ee",
+      "sha256": "8faa6fa567181d9cff5627d332bdc8df5dd312b378d190836f6fd5a7b440a733",
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "8d8e6b9b696ffaed489bb8d007f38cf984fdc3e45741a053439968daf033076c",
+      "sha256": "43ee9a2b6acbb680f5d552004a593dc7ea7fd2b5b9a122ee8259b3f1a6f674c2",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -66,6 +66,18 @@
       "sha256": "e0a25b3b7adde370a854cb1b4866bdc4b565236f0ee65dcdb1b7cd1bc3b6f071",
       "mode": "0644"
     },
+    "cli/CoreDC.cs": {
+      "sha256": "bec2fbabb613b819486fbdf84b56d181bff9bab0ebf53b017af012783ab5bcd4",
+      "mode": "0644"
+    },
+    "cli/UpdateSettings.cs": {
+      "sha256": "5284cc7967c64e4b68e1acbb7368c301c21edaf0618734125a50a5feb39f7588",
+      "mode": "0644"
+    },
+    "cli/build.ps1": {
+      "sha256": "a630d1eb8e9913920ff11fb8f71fc3b3b98fd3a70b5c60a19fb1259089dce6e7",
+      "mode": "0644"
+    },
     "controller-addon.json": {
       "sha256": "b5a51420532e6804d804962f62953d31e630f3996fcf60802d067993ecc7f196",
       "mode": "0644"
@@ -93,6 +105,10 @@
     "integration/core-dc.sh": {
       "sha256": "42050d4a58c9212da3e2392e9eeffafa4435849954915e863285a6d8e3d70373",
       "mode": "0755"
+    },
+    "packaging/build_msi.py": {
+      "sha256": "91d143238fac8247868e938637eb7bd830bcab1c3e5bea1f014d3f7dbb420666",
+      "mode": "0644"
     },
     "roles/core_dc_suite/defaults/main.yml": {
       "sha256": "2cd2289bd670564281cec62cf28eca0fda02dd2a924caf819ac37511ed8cbd99",
@@ -380,6 +396,10 @@
     },
     "tests/test_hardening_structure.py": {
       "sha256": "e2c6911c60cea3ec800789085eae003cc134165147468efc48f7ea99ff758603",
+      "mode": "0644"
+    },
+    "tests/test_msi_authoring.py": {
+      "sha256": "fc4652feb729e58776f1ba1c199af50a51257f02b0caba59b81761ac070f26bb",
       "mode": "0644"
     },
     "tests/test_role_context.py": {

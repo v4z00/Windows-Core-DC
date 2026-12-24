@@ -191,6 +191,10 @@ def addon_allowed(name):
                     ".bak",
                     ".pyc",
                     ".log",
+                    ".exe",
+                    ".dll",
+                    ".msi",
+                    ".cab",
                 )
             )
         ):
