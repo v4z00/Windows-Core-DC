@@ -43,6 +43,33 @@ jobs:
             $1 == "ForceReboot" || $1 == "ScheduleReboot" { reboot = 1 }
             END { exit !(init && init < remove && remove < files && !reboot) }
           ' "$RUNNER_TEMP/Sequence.idt"
+          python3 packaging/build_msi.py --tag "staging/v$version-test.2" \
+            --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC-upgrade.msi"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unsigned-msi-fixtures
+          path: |
+            ${{ runner.temp }}/CoreDC.msi
+            ${{ runner.temp }}/CoreDC-upgrade.msi
+          if-no-files-found: error
+          retention-days: 3
+
+  msi-windows:
+    name: MSI transaction smoke test
+    needs: msi
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: unsigned-msi-fixtures
+          path: ${{ runner.temp }}/core-dc-msi
+      - name: Test install, upgrade, downgrade guard and uninstall
+        shell: powershell
+        run: ./tests/msi_transaction_fixture.ps1 -Packages "$env:RUNNER_TEMP\core-dc-msi"
 
   checks:
     name: ${{ matrix.name }}

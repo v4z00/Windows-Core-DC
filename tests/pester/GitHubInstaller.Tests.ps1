@@ -460,6 +460,67 @@ Describe 'GitHub HTTP request' {
     }
 }
 
+Describe 'MSI release verification' {
+    BeforeEach {
+        $script:stage = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
+        $null = New-Item -ItemType Directory -Path $script:stage
+        $script:msiBytes = [Text.Encoding]::ASCII.GetBytes('fixture MSI')
+        $script:thumbprint = 'A' * 40
+        $script:fingerprint = 'SHA256:' + ('B' * 43)
+        $script:tag = Get-CoreReleaseTag 'v0.1.15'
+        $script:verified = @{ Commit = ('c' * 40); Fingerprint = $script:fingerprint }
+        $script:trust = @{ Principal = 'coredc-stable'; Signers = 'fixture'; Revoked = 'fixture-revoked' }
+        $fixture = Join-Path $script:stage 'fixture'
+        [IO.File]::WriteAllBytes($fixture, $script:msiBytes)
+        $script:manifest = @{
+            schema = 'coredc-msi-release-v1'; tag = $script:tag.Tag; commit = $script:verified.Commit
+            windows_installer_version = '0.1.4095'; publisher_thumbprint = $script:thumbprint
+            files = @{ 'CoreDC.msi' = (Get-FileHash -LiteralPath $fixture).Hash.ToLowerInvariant() }
+        }
+        Mock Get-CoreGitHubJson {
+            @{ tag_name = $script:tag.Tag; draft = $false; assets = @(foreach ($name in 'SHA256SUMS.json', 'SHA256SUMS.json.sig', 'CoreDC.msi') {
+                    @{ name = $name; state = 'uploaded'; size = 100
+                        browser_download_url = "https://github.com/v4z00/Windows-Core-DC/releases/download/v0.1.15/$name" }
+                }) }
+        }
+        Mock Save-CoreMsiAsset {
+            switch ([IO.Path]::GetFileName($Path)) {
+                'SHA256SUMS.json' { [IO.File]::WriteAllText($Path, ($script:manifest | ConvertTo-Json -Depth 4)) }
+                'SHA256SUMS.json.sig' { [IO.File]::WriteAllText($Path, 'fixture signature') }
+                'CoreDC.msi' { [IO.File]::WriteAllBytes($Path, $script:msiBytes) }
+            }
+        }
+        Mock Invoke-CoreSshKeygen { @{ ExitCode = 0; Text = "Good signature with fixture $script:fingerprint`n" } }
+        Mock Get-AuthenticodeSignature { @{ Status = 'Valid'; SignerCertificate = @{ Thumbprint = $script:thumbprint } } }
+        Mock Get-CoreMsiProperties { @{ ProductVersion = '0.1.4095'; UpgradeCode = '{C82957F7-8182-4E16-ACC6-7A8EF4EC25B3}' } }
+    }
+
+    It 'accepts an authenticated receipt bound to the exact tag and public installer' {
+        $result = Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage '0.1.3839'
+        $result.Commit | Should -Be $script:verified.Commit
+        Should -Invoke Invoke-CoreSshKeygen -ParameterFilter { $Arguments -like '*-r "fixture-revoked"*' } -Times 1
+    }
+
+    It 'rejects a downgrade before downloading the MSI' {
+        { Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage '0.1.4096' } |
+            Should -Throw '*downgrade*'
+        Should -Invoke Save-CoreMsiAsset -ParameterFilter { $Path -like '*.msi' } -Times 0
+    }
+
+    It 'rejects tampered bytes before checking Authenticode' {
+        $script:msiBytes = [Text.Encoding]::ASCII.GetBytes('changed fixture')
+        { Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage } |
+            Should -Throw '*SHA-256 mismatch*'
+        Should -Invoke Get-AuthenticodeSignature -Times 0
+    }
+
+    It 'rejects an otherwise valid signature with the wrong publisher' {
+        Mock Get-AuthenticodeSignature { @{ Status = 'Valid'; SignerCertificate = @{ Thumbprint = 'B' * 40 } } }
+        { Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage } |
+            Should -Throw '*unexpected publisher*'
+    }
+}
+
 Describe 'Local release trust ACL' {
     It 'ignores DELETE only on the drive root, never DELETE_CHILD' -Skip:($env:OS -ne 'Windows_NT') {
         Mock Get-Item { [pscustomobject]@{ PSIsContainer = $true; Attributes = [IO.FileAttributes]::Directory } }

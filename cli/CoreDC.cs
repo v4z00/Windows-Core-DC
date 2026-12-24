@@ -27,6 +27,7 @@ internal static class CoreDC
             Console.WriteLine("CoreDC health");
             Console.WriteLine("CoreDC config get [--json]");
             Console.WriteLine("CoreDC config set auto|controller|pinned stable|staging [tag]");
+            Console.WriteLine("CoreDC update check [--json]");
             return 0;
         }
 
@@ -35,6 +36,9 @@ internal static class CoreDC
             string command = args[0];
             if (command == "config")
                 return Configure(args);
+            if (command == "update" && (args.Length == 2 || (args.Length == 3 && args[2] == "--json"))
+                && args[1] == "check")
+                return CheckUpdate(args.Length == 3);
             if (command == "health" && args.Length == 1)
                 return RunHealth();
             bool asJson = false;
@@ -70,9 +74,13 @@ internal static class CoreDC
             {
                 var build = (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(
                     typeof(CoreDC).Assembly, typeof(AssemblyInformationalVersionAttribute));
-                Console.WriteLine(asJson
-                    ? Json.Serialize(new { version = build.InformationalVersion })
-                    : build.InformationalVersion);
+                var package = ReadPackageInfo();
+                Console.WriteLine(asJson ? Json.Serialize(new
+                {
+                    version = build.InformationalVersion,
+                    tag = package == null ? null : package.tag,
+                    msi_version = package == null ? null : package.msi_version
+                }) : build.InformationalVersion);
                 return 0;
             }
             throw new ArgumentException("Unknown command: " + command);
@@ -128,6 +136,54 @@ internal static class CoreDC
             }
         }
         return Path.GetFullPath(path);
+    }
+
+    private static PackageInfo ReadPackageInfo()
+    {
+        string metadata = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "package.json");
+        if (!File.Exists(metadata))
+            return null;
+        var result = Json.Deserialize<PackageInfo>(File.ReadAllText(metadata, Encoding.UTF8));
+        if (result == null || String.IsNullOrEmpty(result.tag) ||
+            !System.Text.RegularExpressions.Regex.IsMatch(result.msi_version ?? "", @"\A[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,5}\z"))
+            throw new InvalidDataException("Invalid installed MSI metadata.");
+        return result;
+    }
+
+    private static int CheckUpdate(bool asJson)
+    {
+        var installed = ReadPackageInfo();
+        if (installed == null)
+            throw new IOException("MSI update checks require an MSI installation.");
+        var settings = UpdateSettings.Load(StateDirectory);
+        settings.Validate();
+        string verifier = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Verify-CoreDCPackage.ps1");
+        var command = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))
+        {
+            Arguments = "-NoLogo -NoProfile -NonInteractive -File \"" + verifier + "\" -VerifyMsi -Json -InstalledMsiVersion "
+                + installed.msi_version + (settings.mode == "pinned" ? " -Tag " + settings.tag : " -LatestChannel " + settings.channel),
+            UseShellExecute = false,
+            RedirectStandardOutput = true
+        };
+        using (var process = Process.Start(command))
+        {
+            string output = process.StandardOutput.ReadToEnd();
+            process.WaitForExit();
+            if (process.ExitCode != 0)
+                return process.ExitCode;
+            var candidate = Json.Deserialize<VerifiedPackage>(output);
+            var version = Version.Parse(candidate.MsiVersion);
+            bool available = version.CompareTo(Version.Parse(installed.msi_version)) > 0;
+            if (asJson)
+                Console.WriteLine(Json.Serialize(new
+                {
+                    mode = settings.mode, channel = settings.channel, installed = installed.tag,
+                    available = available, tag = candidate.Tag, candidate.Commit
+                }));
+            else
+                Console.WriteLine(available ? "Verified update: " + candidate.Tag : "Installed version is current.");
+            return 0;
+        }
     }
 
     private static Dictionary<string, object> LoadSettings()
@@ -201,6 +257,19 @@ internal static class CoreDC
             Console.WriteLine("{0}  {1}", updated, status);
         return 0;
     }
+}
+
+internal sealed class PackageInfo
+{
+    public string tag { get; set; }
+    public string msi_version { get; set; }
+}
+
+internal sealed class VerifiedPackage
+{
+    public string Tag { get; set; }
+    public string MsiVersion { get; set; }
+    public string Commit { get; set; }
 }
 
 internal sealed class Job

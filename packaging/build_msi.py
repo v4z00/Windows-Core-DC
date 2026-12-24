@@ -2,6 +2,7 @@
 
 import argparse
 import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -151,6 +152,11 @@ def main():
         payload = stage / 'payload'
         payload.mkdir()
         add_payload(payload, executable)
+        shutil.copyfile(ROOT / 'install.ps1', payload / 'Verify-CoreDCPackage.ps1')
+        (payload / 'package.json').write_text(
+            json.dumps({'tag': args.tag, 'msi_version': msi_version}, sort_keys=True) + '\n',
+            encoding='utf-8',
+        )
         author(stage, args.tag, msi_version)
         # The executable comes from the build environment; all arguments are fixed.
         subprocess.run(  # noqa: S603

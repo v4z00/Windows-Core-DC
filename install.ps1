@@ -24,6 +24,11 @@ param(
     [switch]$Private,
     [switch]$PrepareOnly,
     [switch]$VerifyRelease,
+    [switch]$VerifyMsi,
+    [switch]$KeepVerifiedMsi,
+    [switch]$Json,
+    [ValidatePattern('\A[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,5}\z')]
+    [string]$InstalledMsiVersion,
     [switch]$NoAutostart
 )
 
@@ -145,7 +150,9 @@ function Get-CoreReleaseTag {
     } else {
         return
     }
-    return [pscustomobject]@{ Tag = $Name; Version = $version; Channel = $channel; Key = Get-CoreVersionKey $version $sequence }
+    return [pscustomobject]@{
+        Tag = $Name; Version = $version; Channel = $channel; Sequence = $sequence; Key = Get-CoreVersionKey $version $sequence
+    }
 }
 
 function Assert-CoreTrustAcl {
@@ -435,6 +442,160 @@ function Get-CoreSuiteFileMap {
     return $files
 }
 
+function Save-CoreMsiAsset {
+    param($Client, [uri]$Uri, [string]$Path, [long]$Limit)
+
+    $timeout = [Threading.CancellationTokenSource]::new([TimeSpan]::FromSeconds(60))
+    try {
+        for ($hop = 0; $hop -lt 3; $hop++) {
+            $hosts = if ($hop -eq 0) { @('github.com') } else {
+                @('release-assets.githubusercontent.com', 'objects.githubusercontent.com')
+            }
+            if ($Uri.Scheme -cne 'https' -or $Uri.Host -notin $hosts -or -not $Uri.IsDefaultPort -or $Uri.UserInfo) {
+                throw 'Unexpected release asset host.'
+            }
+            $request = [Net.Http.HttpRequestMessage]::new([Net.Http.HttpMethod]::Get, $Uri)
+            $request.Headers.UserAgent.ParseAdd('Windows-Core-DC-Installer/1')
+            $response = $null
+            try {
+                $response = $Client.SendAsync($request, [Net.Http.HttpCompletionOption]::ResponseHeadersRead,
+                    $timeout.Token).GetAwaiter().GetResult()
+                if ([int]$response.StatusCode -in 301, 302, 303, 307, 308) {
+                    if (-not $response.Headers.Location -or -not $response.Headers.Location.IsAbsoluteUri) {
+                        throw 'Unexpected release asset redirect.'
+                    }
+                    $Uri = $response.Headers.Location
+                    continue
+                }
+                if (-not $response.IsSuccessStatusCode -or $response.Content.Headers.ContentLength -gt $Limit) {
+                    throw 'Release asset unavailable or too large.'
+                }
+                $inputStream = $response.Content.ReadAsStreamAsync().GetAwaiter().GetResult()
+                $outputStream = [IO.File]::Open($Path, [IO.FileMode]::CreateNew)
+                try {
+                    $buffer = [byte[]]::new(65536)
+                    $total = 0L
+                    while (($count = $inputStream.ReadAsync($buffer, 0, $buffer.Length, $timeout.Token).GetAwaiter().GetResult()) -gt 0) {
+                        $total += $count
+                        if ($total -gt $Limit) { throw 'Release asset too large.' }
+                        $outputStream.Write($buffer, 0, $count)
+                    }
+                    if ($total -eq 0) { throw 'Release asset is empty.' }
+                } finally {
+                    $outputStream.Dispose()
+                    $inputStream.Dispose()
+                }
+                return
+            } finally {
+                if ($response) { $response.Dispose() }
+                $request.Dispose()
+            }
+        }
+        throw 'Too many release asset redirects.'
+    } finally { $timeout.Dispose() }
+}
+
+function Get-CoreVerifiedMsi {
+    param($Client, [string]$RepoApi, $Release, $VerifiedTag, $Trust, [string]$Ssh, [string]$Stage, [string]$InstalledVersion)
+
+    $encoded = [uri]::EscapeDataString($Release.Tag)
+    $published = Get-CoreGitHubJson -Client $Client -Uri "$RepoApi/releases/tags/$encoded" -Stage $Stage
+    if ($published.tag_name -cne $Release.Tag -or $published.draft) {
+        throw 'The verified tag has no published MSI release.'
+    }
+
+    $limits = @{ 'SHA256SUMS.json' = 64KB; 'SHA256SUMS.json.sig' = 16KB; 'CoreDC.msi' = 64MB }
+    $locations = @{}
+    foreach ($name in $limits.Keys) {
+        $assets = @($published.assets | Where-Object { $_.name -ceq $name -and $_.state -ceq 'uploaded' })
+        if ($assets.Count -ne 1 -or $assets[0].size -le 0 -or $assets[0].size -gt $limits[$name]) {
+            throw "Missing or invalid release asset: $name"
+        }
+        $assetUri = [uri]$assets[0].browser_download_url
+        $expectedPath = "/v4z00/Windows-Core-DC/releases/download/$($Release.Tag)/$name"
+        if (-not $assetUri.IsAbsoluteUri -or $assetUri.Host -cne 'github.com' -or
+            [uri]::UnescapeDataString($assetUri.AbsolutePath) -cne $expectedPath -or
+            $assetUri.Query -or $assetUri.Fragment) {
+            throw "Unexpected URL for release asset: $name"
+        }
+        $locations[$name] = $assetUri
+    }
+
+    $manifestPath = Join-Path $Stage 'SHA256SUMS.json'
+    $signaturePath = Join-Path $Stage 'SHA256SUMS.json.sig'
+    Save-CoreMsiAsset -Client $Client -Uri $locations['SHA256SUMS.json'] -Path $manifestPath -Limit $limits['SHA256SUMS.json']
+    Save-CoreMsiAsset -Client $Client -Uri $locations['SHA256SUMS.json.sig'] -Path $signaturePath -Limit $limits['SHA256SUMS.json.sig']
+    $manifestText = $utf8.GetString([IO.File]::ReadAllBytes($manifestPath))
+    $arguments = '-Y verify -n git -I {0} -f "{1}" -s "{2}"' -f $Trust.Principal, $Trust.Signers, $signaturePath
+    if ($Trust.Revoked) { $arguments += ' -r "{0}"' -f $Trust.Revoked }
+    $check = Invoke-CoreSshKeygen -Executable $Ssh -Arguments $arguments -Payload $manifestText
+    if ($check.ExitCode -ne 0 -or $check.Text -cnotmatch ' (SHA256:[A-Za-z0-9+/]+)\r?(?:\n|\z)' -or
+        $Matches[1] -cne $VerifiedTag.Fingerprint) {
+        throw 'The MSI manifest was not signed by the verified release signer.'
+    }
+
+    $manifest = ConvertFrom-Json -InputObject $manifestText
+    $hash = $manifest.files.'CoreDC.msi'
+    if ($manifest.schema -cne 'coredc-msi-release-v1' -or $manifest.tag -cne $Release.Tag -or
+        $manifest.commit -cne $VerifiedTag.Commit -or $hash -cnotmatch '\A[0-9a-f]{64}\z' -or
+        $manifest.publisher_thumbprint -cnotmatch '\A[0-9A-F]{40}\z' -or
+        $manifest.windows_installer_version -cnotmatch '\A[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,5}\z') {
+        throw 'The MSI manifest does not describe the verified release.'
+    }
+    $parts = @($Release.Version.Split('.') | ForEach-Object { [int]$_ })
+    $sequence = if ($Release.Channel -eq 'staging') { [int]$Release.Sequence } else { 255 }
+    if (($parts | Where-Object { $_ -gt 255 }) -or
+        ($Release.Channel -eq 'staging' -and ($sequence -lt 1 -or $sequence -gt 254))) {
+        throw 'Release version is outside the MSI version scheme.'
+    }
+    $msiVersion = [version]$manifest.windows_installer_version
+    $expectedVersion = [version]::new($parts[0], $parts[1], ($parts[2] * 256 + $sequence))
+    if ($msiVersion -ne $expectedVersion) { throw 'MSI version does not match the release tag.' }
+    if ($InstalledVersion -and $msiVersion -lt [version]$InstalledVersion) { throw 'CoreDC downgrade refused.' }
+    $msi = Join-Path $Stage 'CoreDC.msi'
+    Save-CoreMsiAsset -Client $Client -Uri $locations['CoreDC.msi'] -Path $msi -Limit $limits['CoreDC.msi']
+    if ((Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash -ine $hash) { throw 'MSI SHA-256 mismatch.' }
+    $signature = Get-AuthenticodeSignature -LiteralPath $msi
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -cne $manifest.publisher_thumbprint) {
+        throw 'MSI Authenticode signature invalid or unexpected publisher.'
+    }
+    $properties = Get-CoreMsiProperties $msi
+    if ($properties.ProductVersion -cne $msiVersion.ToString() -or
+        $properties.UpgradeCode -ine '{C82957F7-8182-4E16-ACC6-7A8EF4EC25B3}') {
+        throw 'MSI ProductVersion or UpgradeCode does not match CoreDC.'
+    }
+    return [pscustomobject]@{ Tag = $Release.Tag; Commit = $VerifiedTag.Commit; MsiVersion = $msiVersion.ToString(); Path = $msi }
+}
+
+function Get-CoreMsiProperties {
+    param([string]$Path)
+
+    $installer = New-Object -ComObject WindowsInstaller.Installer
+    $database = $null
+    try {
+        $database = $installer.GetType().InvokeMember('OpenDatabase', 'InvokeMethod', $null, $installer, @($Path, 0))
+        $values = @{}
+        foreach ($name in 'ProductVersion', 'UpgradeCode') {
+            $query = 'SELECT `Value` FROM `Property` WHERE `Property` = ''{0}''' -f $name
+            $view = $database.GetType().InvokeMember('OpenView', 'InvokeMethod', $null, $database, @($query))
+            $record = $null
+            try {
+                $null = $view.GetType().InvokeMember('Execute', 'InvokeMethod', $null, $view, $null)
+                $record = $view.GetType().InvokeMember('Fetch', 'InvokeMethod', $null, $view, $null)
+                if (-not $record) { throw "Missing MSI property: $name" }
+                $values[$name] = $record.GetType().InvokeMember('StringData', 'GetProperty', $null, $record, @(1))
+            } finally {
+                if ($record) { $null = [Runtime.InteropServices.Marshal]::ReleaseComObject($record) }
+                $null = [Runtime.InteropServices.Marshal]::ReleaseComObject($view)
+            }
+        }
+        return $values
+    } finally {
+        if ($database) { $null = [Runtime.InteropServices.Marshal]::ReleaseComObject($database) }
+        $null = [Runtime.InteropServices.Marshal]::ReleaseComObject($installer)
+    }
+}
+
 function Save-CoreSuite {
     param($Client, [string]$RepoApi, [string]$Ref, [string]$Stage, [securestring]$Token,
         [string]$ExpectedHash, [string]$VerifiedCommit)
@@ -473,6 +634,13 @@ function Save-CoreSuite {
 }
 
 if ($env:OS -ne 'Windows_NT') { throw 'Windows is required.' }
+if (($KeepVerifiedMsi -or $InstalledMsiVersion -or $Json) -and -not $VerifyMsi) {
+    throw 'MSI options require -VerifyMsi.'
+}
+if ($VerifyMsi) {
+    if ($VerifyRelease -or $Private) { throw '-VerifyMsi uses the anonymous public release and verifies its tag.' }
+    $VerifyRelease = $true
+}
 if ($env:CORE_DC_CONFIG -and -not ($PrepareOnly -or $VerifyRelease)) {
     throw 'Use -PrepareOnly and the native installer when CORE_DC_CONFIG is configured.'
 }
@@ -566,6 +734,14 @@ try {
         }
         if ($VerifyRelease) {
             if (-not $verified) { throw 'An independently verified SSH release tag is required.' }
+            if ($VerifyMsi) {
+                $msi = Get-CoreVerifiedMsi -Client $client -RepoApi $repoApi -Release $release `
+                    -VerifiedTag $verified -Trust $trust -Ssh $ssh -Stage $stage -InstalledVersion $InstalledMsiVersion
+                if ($KeepVerifiedMsi) { $keepStage = $true }
+                else { $msi.Path = $null }
+                if ($Json) { return ($msi | ConvertTo-Json -Compress) }
+                return $msi
+            }
             return [pscustomobject]@{
                 Tag = $release.Tag
                 Channel = $release.Channel
