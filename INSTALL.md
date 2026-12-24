@@ -1,6 +1,34 @@
 [English](INSTALL.md) | [Deutsch](INSTALL.de.md)
 
-# Install Windows Core DC from GitHub
+# Install CoreDC
+
+## Install the Stable MSI
+
+Run this single command in **Windows PowerShell 5.1 as Administrator**. Windows OpenSSH Client with `ssh-keygen -Y verify` is required.
+
+```powershell
+$b=(New-Object Net.WebClient).DownloadData('https://raw.githubusercontent.com/v4z00/Windows-Core-DC/v0.1.17/install.ps1'); if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-','') -ine '67d28fdb6c8ba96ecc34e6b05574eb405ae998772491d2353a9894418e4de470') { throw 'CoreDC bootstrap SHA-256 mismatch' }; & ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString($b))) -BootstrapMsi
+```
+
+Compare the displayed Stable and Staging SSH fingerprints and MSI publisher certificate SHA-256 with independently supplied values before typing `YES`. For unattended setup, append these three parameters to the command; use values confirmed through your own trusted channel:
+
+```powershell
+-StableFingerprint 'SHA256:<verified Stable key>' -StagingFingerprint 'SHA256:<verified Staging key>' -PublisherFingerprint '<verified 64-digit certificate SHA-256>'
+```
+
+The bootstrap hash is pinned in the command. The bootstrap verifies the Git tag, signed MSI receipt, MSI digest and publisher certificate before it installs without a restart and runs `CoreDC.exe setup`. On first use it creates `policy.json`, `allowed_signers`, `allowed_signers-staging` and `revoked` under `%ProgramData%\CoreDCSuite\release-trust`, with write access only for SYSTEM and Administrators. An existing policy takes precedence and is left unchanged. If trust is incomplete or invalid, setup stops. Review the example settings before enabling optional administrative jobs. For `AllSigned` environments see the appendix.
+
+## Update modes and Ansible
+
+- `auto stable` (default): CoreDC verifies and installs Stable updates.
+- `pinned stable vX.Y.Z`: CoreDC verifies and stays on the specified release; it never downgrades.
+- `controller stable`: Ansible selects the package; CoreDC does not self-install.
+
+Use `CoreDC.exe config set MODE CHANNEL [TAG]` in the installed directory (`%ProgramFiles%\CoreDC`), or let the [Allgm `core_dc_msi` role](https://github.com/v4z00/Ansible-Allgm/tree/staging/roles/core_dc_msi) manage an existing MSI installation. The controller does not reinstall a matching product.
+
+## Appendix: special cases
+
+### Source bootstrap (`install.ps1` without `-BootstrapMsi`)
 
 [Back to README](README.md)
 
@@ -10,7 +38,7 @@ suite only. For Ansible-managed hosts use the [Allgm deployment](integration/cor
 The bootstrap never starts the suite, installs Windows features, modifies AD
 or restarts the server.
 
-## Establish both trust anchors
+### Establish both trust anchors
 
 1. **Trust the bootstrap before running it.** Use an approved copy of
    `install.ps1`. For a public download, use the full approved commit and
@@ -49,7 +77,7 @@ The same preparation route applies when existing settings require a specific
 publisher or when you use `CORE_DC_CONFIG`. If Windows blocks script execution,
 use the approved signed-copy workflow; do not change the execution policy.
 
-## Provision Windows release trust
+### Provision Windows release trust
 
 On the signed-tag path, use Windows OpenSSH Client with `ssh-keygen.exe`
 support for `-Y` (SSH signatures). An SSH server is unnecessary. Use a
@@ -122,7 +150,7 @@ use the exact `staging/vX.Y.Z-test.N` tag in that channel:
 {"schema":"ansible-controller-release-v1","module":"CoreDC","origin":"https://github.com/v4z00/windows-core-dc.git","channel":"stable","tag":"v0.1.15"}
 ```
 
-## Select package and target
+### Select package and target
 
 Run the independently verified local copy (named `install.ps1` in the
 examples). `main` is the Stable branch. For direct installation without a
@@ -181,7 +209,7 @@ $manifestHash = Read-Host 'Approved SHA-256 of SHA256SUMS.json (64 hex character
   `config\settings.example.json` to `config\settings.json` if needed, review it and
   use the native installer. Remove the prepared package after use.
 
-## Private repository access
+### Private repository access
 
 Public downloads are anonymous. If the repository is private, obtain an
 approved bootstrap copy first, then use `.\install.ps1 -Private`. Create a
@@ -195,7 +223,7 @@ the GitHub API and refuses redirects. Do not put the token in command arguments
 or environment variables, URLs, files, Git configuration, history or logs.
 Revoke it when it is no longer needed.
 
-## Update, verify and roll back
+### Update, verify and roll back
 
 1. Record the current approved commit and keep a protected backup of the current
    code, private settings and relevant HKCU Run values. Close active suite
@@ -221,7 +249,7 @@ Revoke it when it is no longer needed.
    only the managed HKCU values if needed. Verify hashes and signatures again.
    Controller rollback does not automatically restore code already deployed to Windows.
 
-## Troubleshooting
+### Troubleshooting
 
 For HTTPS errors, check DNS, proxy, certificate trust and GitHub API access;
 redirects are refused. For signature errors, check OpenSSH `-Y` support, the

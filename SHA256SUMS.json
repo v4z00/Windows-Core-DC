@@ -35,15 +35,15 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "d9fdef321c26dd050a304a821d38c109e8ebae3e2726aa846a870717646cd8d6",
+      "sha256": "dd0e99ee446bcace3e8c6411991873040cece2231a6d57cd81fff0c5996846f9",
       "mode": "0644"
     },
     "INSTALL.de.md": {
-      "sha256": "9549b93dde79e1b78899b98f080f08df58fe2b35b4a4d0b4e5c62a2b7c00f5e7",
+      "sha256": "567eaefa26bc6ce45aee1623f95eb7e1b7ebb3b09d028cfb6806255bf5764f4f",
       "mode": "0644"
     },
     "INSTALL.md": {
-      "sha256": "e8d6927bc7ea6b5b931ac924ad6c1d3bcf036fb4adb2830b0ad385a1f006ab6a",
+      "sha256": "f7aa649b9797697ba6e468b02bf209bc8031ae5aca89e5c1318ad8b9c414f077",
       "mode": "0644"
     },
     "LICENSE": {
@@ -51,11 +51,11 @@
       "mode": "0644"
     },
     "README.de.md": {
-      "sha256": "83544e00f802c45f1807ced5bc19172ffeb3a2468e83c1ecd5e410fe579770b5",
+      "sha256": "43ee44178d7cf9667ecf480b69b1a8f515b7963cfc1a597aa59458af0d4771f8",
       "mode": "0644"
     },
     "README.md": {
-      "sha256": "c642081bd954909f9b1ce183ba3006cdef8e7ae19e9c7b6e3101051035622824",
+      "sha256": "1d7ab3adf50d55080e1a6d2b63cb945900ebe3dca8106ec5bc07178132ade149",
       "mode": "0644"
     },
     "SECURITY.md": {
@@ -63,7 +63,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "7470694a0b5af87394b523c1a640e2ad099efbe0e6d9e6d2f7a70703e4d04457",
+      "sha256": "bd270b0ddecef6c53cde260e7964048b1186147606e6643d2ccb8cf04e167bd1",
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
@@ -103,7 +103,7 @@
       "mode": "0644"
     },
     "install.ps1": {
-      "sha256": "0f5e283897a0ddb5caca26d2b88e0c6d621405139e3b321ab9ba4e68109f2845",
+      "sha256": "67d28fdb6c8ba96ecc34e6b05574eb405ae998772491d2353a9894418e4de470",
       "mode": "0644"
     },
     "integration/core-dc.json": {
@@ -399,7 +399,7 @@
       "mode": "0644"
     },
     "tests/pester/GitHubInstaller.Tests.ps1": {
-      "sha256": "8a36b6c6be30236dbcf4b96b18c53e2c3be3d535f3c4c8f5f54db00240ebf48c",
+      "sha256": "47d578c4977d38ac39a22949cfb797027f5aba0d20db73ce18b126fbc82d4edf",
       "mode": "0644"
     },
     "tests/pester/Ownership.Tests.ps1": {

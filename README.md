@@ -16,88 +16,23 @@ Released controller code is available on `main`. Validate the signed
 deployment and selected tasks on a Windows domain-controller pilot before
 wider rollout. [Changelog](CHANGELOG.md).
 
-## GitHub installer
+## Install the Stable MSI
 
-Verify `install.ps1` independently before running it in elevated Windows
-PowerShell 5.1. The installer then needs independent package trust: an SSH
-release signature or an approved manifest hash. Direct installation requires
-CoreDC 0.1.14 or newer.
-
-For SSH release signatures, use Windows OpenSSH Client with `ssh-keygen.exe -Y`
-and provision `C:\ProgramData\CoreDCSuite\release-trust`:
-
-1. Use physical directories and files. Set the owner of the CoreDC and trust
-   directories and the trust files to `SYSTEM` or `Administrators`. Protect
-   their ACLs so other accounts cannot modify or replace them, including through
-   permissions on parent directories.
-2. In `policy.json` set schema `1`, a positive `generation`, and `modules.CoreDC`
-   for `https://github.com/v4z00/Windows-Core-DC.git`. Each enabled channel
-   (`stable` or `staging`) needs `minimum`, `allowed_signers` and `revoked`.
-   Use local file names, for example `allowed_signers` for Stable,
-   `allowed_signers-staging` for Staging, and `revoked` for the revocation file
-   (empty if no keys are revoked).
-3. Before adding a public key to a signer file, run
-   `ssh-keygen.exe -lf .\release-key.pub -E sha256` and compare the fingerprint
-   with one confirmed through an independent trusted channel. Signer lines use
-   `coredc-stable namespaces="git" ssh-ed25519 <public-key-base64>` for Stable
-   and `coredc-staging` with the separate approved Staging key for Staging.
-   The Stable key does not authorize signed Staging tags.
+Run this single command in **Windows PowerShell 5.1 as Administrator**. Windows OpenSSH Client with `ssh-keygen -Y verify` is required.
 
 ```powershell
-# Stable/default: newest eligible signed vX.Y.Z tag.
-.\install.ps1 -NoAutostart -WhatIf
-
-# Staging: replace the example with an approved, published Staging tag.
-.\install.ps1 -Tag 'staging/v0.1.15-test.1' -NoAutostart -WhatIf
-
-# Hash-based trust: use an approved commit and an independently approved digest.
-$commit = Read-Host 'Approved full commit ID (40 hex characters)'
-$manifestHash = Read-Host 'Approved SHA-256 of SHA256SUMS.json (64 hex characters)'
-.\install.ps1 -Commit $commit -ManifestSha256 $manifestHash -NoAutostart -WhatIf
+$b=(New-Object Net.WebClient).DownloadData('https://raw.githubusercontent.com/v4z00/Windows-Core-DC/v0.1.17/install.ps1'); if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-','') -ine '67d28fdb6c8ba96ecc34e6b05574eb405ae998772491d2353a9894418e4de470') { throw 'CoreDC bootstrap SHA-256 mismatch' }; & ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString($b))) -BootstrapMsi
 ```
 
-Direct installation with `-Tag staging/...` always requires a valid Staging
-signature. If you also supply `-ManifestSha256`, both checks must pass. Only
-`-PrepareOnly` can stage a Staging package for review without verified Staging
-trust; it does not install. A branch or commit without a pin also requires
-`-PrepareOnly` and produces a warning. See the [installation guide](INSTALL.md)
-for policy examples, AllSigned and rollback.
+[Installation guide](INSTALL.md) · [Special cases](INSTALL.md#appendix-special-cases)
 
-**WIP pilot task** · [Verify DFS Replication events and reporting through Checkmk](integration/core-dc.md#dfsr-pilot).
+## Update modes and Ansible
 
-## Standalone use
+- `auto stable` (default): CoreDC verifies and installs Stable updates.
+- `pinned stable vX.Y.Z`: CoreDC verifies and stays on the specified release; it never downgrades.
+- `controller stable`: Ansible selects the package; CoreDC does not self-install.
 
-Copy `src/CoreDCSuite` into a private preparation directory. Copy
-`config/settings.example.json` to **settings.json** there and review the paths,
-cleanup switches and environment settings. Then run `manuel/Install.ps1 -WhatIf`
-in an administrative Windows PowerShell 5.1 session. The native installer copies
-only this suite and preserves an existing configuration by default; it registers
-HKCU Run for the installing user unless `-NoAutostart` is supplied. It does not
-alter AD or start a backup/cleanup simply by installing. The interactive menu does
-contain deliberate administrative actions: review their confirmations and use an
-appropriately authorized account. LAPS passwords and BitLocker recovery keys stay
-on the local interactive console and are not sent to SQLite or notifications.
-
-In an AllSigned environment, prepare signed code through the central Allgm signing
-workflow before running it. `Signing.Required` can additionally pin the publisher;
-no execution-policy bypass is used. Private keys never belong in this repository.
-The standalone suite does not provide a second signing or notification service.
-
-### Installer path checks
-
-Before writing, the installer checks `Install.TargetPath` (or `-TargetPath`), its
-contents, `Environment.StateRoot` and every parent directory. It stops if:
-
-- a path contains a symlink, junction or other reparse point
-- the owner is not SYSTEM, Administrators or TrustedInstaller
-- another account can write to the directory or replace one of its parents
-
-The source package must not contain links either. Missing directories are created
-with access for SYSTEM and Administrators only. Existing permissions are never
-changed automatically, because content in a writable directory may already have been
-altered. Directories created by an earlier version below `C:\` or `C:\ProgramData`
-can have inherited write access for users. Review their contents and back them up,
-then correct owner and ACL, or install to a new directory.
+Use `CoreDC.exe config set MODE CHANNEL [TAG]` in the installed directory (`%ProgramFiles%\CoreDC`), or let the [Allgm `core_dc_msi` role](https://github.com/v4z00/Ansible-Allgm/tree/staging/roles/core_dc_msi) manage an existing MSI installation. The controller does not reinstall a matching product.
 
 ## Unlocks, recovery secrets and cleanup
 

@@ -460,6 +460,60 @@ Describe 'GitHub HTTP request' {
     }
 }
 
+Describe 'MSI first-install trust' -Skip:($env:OS -ne 'Windows_NT') {
+    BeforeEach {
+        $script:utf8 = [Text.UTF8Encoding]::new($false, $true)
+        $script:releaseOrigin = 'https://github.com/v4z00/windows-core-dc.git'
+        $script:anchors = @(
+            'SHA256:QkWqD4undjb5t1x/tvhLJ3P60xP5sni8/oDJS4Z/jFI',
+            'SHA256:VFET3/tT9B/c5mpVH02zNvAsltP7Tz8eHMbqPBMeupw',
+            '5c394b3d41c968abfa0474c3a70561a2840d4f35ce60fe235efafcc5a50f4468'
+        )
+        $programData = [Environment]::GetFolderPath('CommonApplicationData')
+        $script:tempRoot = Join-Path $programData ("CoreDC-fixture-" + [guid]::NewGuid().ToString('N'))
+        Initialize-CoreStageDirectory $script:tempRoot
+        $script:stage = Join-Path $script:tempRoot 'stage'
+        Initialize-CoreStageDirectory $script:stage
+    }
+
+    AfterEach {
+        if ($script:tempRoot) { Remove-Item -LiteralPath $script:tempRoot -Recurse -Force }
+    }
+
+    It 'creates a protected policy and preserves a controller policy on retry' {
+        $new = Get-CoreBootstrapTrust $script:stage $script:anchors
+        $state = Join-Path $script:tempRoot 'state'
+        $trust = Join-Path $state 'release-trust'
+        # The production destination is directly under ProgramData.
+        Mock Get-CoreTrustRule {
+            $null = Assert-CoreTrustAcl $TrustDirectory -Directory
+            foreach ($name in 'policy.json','allowed_signers','allowed_signers-staging','revoked') {
+                $null = Assert-CoreTrustAcl (Join-Path $TrustDirectory $name)
+            }
+        }
+        Publish-CoreBootstrapTrust $new.Directory $trust
+        $file = Join-Path $trust 'policy.json'
+        $policy = Get-Content -LiteralPath $file -Raw | ConvertFrom-Json
+        $policy.modules.CoreDC.stable.minimum | Should -BeExactly 'v0.1.17'
+        $policy.modules.CoreDC.staging.publisher_certificate_sha256 | Should -BeExactly $script:anchors[2]
+        (Get-Item -LiteralPath (Join-Path $trust 'revoked')).Length | Should -Be 0
+        $policy.generation = 9
+        [IO.File]::WriteAllText($file, ($policy | ConvertTo-Json -Depth 6), $script:utf8)
+        $hash = (Get-FileHash -LiteralPath $file).Hash
+        $new = Get-CoreBootstrapTrust $script:stage $script:anchors
+        Publish-CoreBootstrapTrust $new.Directory $trust
+        (Get-FileHash -LiteralPath $file).Hash | Should -BeExactly $hash
+        (Test-Path -LiteralPath $new.Directory) | Should -BeTrue
+    }
+
+    It 'rejects a wrong unattended fingerprint without prompting' {
+        Mock Read-Host { throw 'Unexpected prompt' }
+        $script:anchors[1] = 'SHA256:' + ('A' * 43)
+        { Get-CoreBootstrapTrust $script:stage $script:anchors } | Should -Throw '*fingerprint does not match*'
+        Should -Invoke Read-Host -Times 0
+    }
+}
+
 Describe 'MSI release verification' {
     BeforeEach {
         $script:stage = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))

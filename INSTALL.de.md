@@ -1,6 +1,34 @@
 [English](INSTALL.md) | [Deutsch](INSTALL.de.md)
 
-# Windows Core DC von GitHub installieren
+# CoreDC installieren
+
+## Stable-MSI installieren
+
+Diesen Einzeiler in **Windows PowerShell 5.1 als Administrator** ausführen. Windows OpenSSH Client mit `ssh-keygen -Y verify` muss verfügbar sein.
+
+```powershell
+$b=(New-Object Net.WebClient).DownloadData('https://raw.githubusercontent.com/v4z00/Windows-Core-DC/v0.1.17/install.ps1'); if ([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace('-','') -ine '67d28fdb6c8ba96ecc34e6b05574eb405ae998772491d2353a9894418e4de470') { throw 'CoreDC bootstrap SHA-256 mismatch' }; & ([ScriptBlock]::Create([Text.Encoding]::UTF8.GetString($b))) -BootstrapMsi
+```
+
+Die angezeigten SSH-Fingerabdrücke für Stable und Staging und den SHA-256 des MSI-Herausgeberzertifikats mit unabhängig erhaltenen Werten vergleichen, dann `YES` eingeben. Für unbeaufsichtigte Installation die drei unabhängig bestätigten Werte am Ende des Einzeilers übergeben:
+
+```powershell
+-StableFingerprint 'SHA256:<geprüfter Stable-Schlüssel>' -StagingFingerprint 'SHA256:<geprüfter Staging-Schlüssel>' -PublisherFingerprint '<geprüfter Zertifikats-SHA-256 mit 64 Hexzeichen>'
+```
+
+Der Einzeiler pinnt den Bootstrap-Hash. Der Bootstrap prüft Git-Tag, signierten MSI-Beleg, Paket-Hash und Herausgeberzertifikat, installiert ohne Neustart und führt `CoreDC.exe setup` aus. Bei der Ersteinrichtung legt er `policy.json`, `allowed_signers`, `allowed_signers-staging` und `revoked` unter `%ProgramData%\CoreDCSuite\release-trust` an. Nur SYSTEM und Administratoren dürfen schreiben. Eine vorhandene Vertrauensbasis hat Vorrang und bleibt unverändert. Unvollständige oder ungültige Vertrauensdaten stoppen die Einrichtung. Vor dem Aktivieren optionaler Verwaltungsjobs die Beispielkonfiguration prüfen. Zu `AllSigned` siehe Anhang.
+
+## Update-Modi und Ansible
+
+- `auto stable` (Standard): CoreDC prüft und installiert Stable-Updates.
+- `pinned stable vX.Y.Z`: CoreDC bleibt bei der geprüften Version; kein Downgrade.
+- `controller stable`: Ansible bestimmt das Paket; CoreDC installiert keine Updates selbst.
+
+Im Installationsordner (`%ProgramFiles%\CoreDC`) mit `CoreDC.exe config set MODUS KANAL [TAG]` umstellen. Die [Allgm-Rolle `core_dc_msi`](https://github.com/v4z00/Ansible-Allgm/tree/staging/roles/core_dc_msi) kann eine vorhandene MSI-Installation übernehmen, ohne ein passendes Paket erneut zu installieren.
+
+## Anhang: Sonderfälle
+
+### Quellpaket-Bootstrap (`install.ps1` ohne `-BootstrapMsi`)
 
 [Zurück zur README](README.de.md)
 
@@ -9,7 +37,7 @@ verwenden. Der Bootstrap installiert die eigenständige Suite. Er startet weder
 die Suite noch installiert er Windows-Features, verändert AD oder startet den
 Server neu. Für verwaltete Hosts gilt das [Ansible-Deployment](integration/core-dc.md).
 
-## Beide Vertrauensanker prüfen
+### Beide Vertrauensanker prüfen
 
 1. **Bootstrap vor der Ausführung prüfen.** Eine freigegebene Kopie von
    `install.ps1` verwenden. Beim öffentlichen Download einen freigegebenen
@@ -49,7 +77,7 @@ und den signierten `manuel\Install.ps1` aus dem geschützten Paket starten.
 Dieser Weg gilt auch bei vorgegebenem Herausgeber oder gesetztem `CORE_DC_CONFIG`.
 Die Windows-Ausführungsrichtlinie bleibt unverändert.
 
-## Release-Vertrauen unter Windows bereitstellen
+### Release-Vertrauen unter Windows bereitstellen
 
 Für MSI-Updates muss die jeweilige Kanalregel zusätzlich
 `publisher_certificate_sha256` enthalten: SHA-256 über die DER-Kodierung des
@@ -145,7 +173,7 @@ JSON-Feldern. `origin` wie gezeigt kleinschreiben. Für Staging `channel` auf
 {"schema":"ansible-controller-release-v1","module":"CoreDC","origin":"https://github.com/v4z00/windows-core-dc.git","channel":"stable","tag":"v0.1.15"}
 ```
 
-## Paket und Ziel auswählen
+### Paket und Ziel auswählen
 
 Die unabhängig geprüfte lokale Kopie ausführen (in den Beispielen `install.ps1`).
 `main` ist der Stable-Branch. Bei direkter Installation ohne Auswahl und
@@ -207,7 +235,7 @@ $manifestHash = Read-Host 'Freigegebener SHA-256 von SHA256SUMS.json (64 Hexzeic
   und den nativen Installer verwenden. Das vorbereitete Paket anschließend
   entfernen.
 
-## Privater Repositoryzugriff
+### Privater Repositoryzugriff
 
 Öffentliche Downloads sind anonym. Bei privater Quelle zuerst eine freigegebene
 Bootstrapkopie beschaffen und `-Private` zum gewählten Aufruf hinzufügen.
@@ -220,7 +248,7 @@ und lehnt Weiterleitungen ab. Das Token nicht in Argumente, URLs, Dateien,
 Umgebung, Git-Konfiguration, Verlauf oder Logs schreiben und nach Gebrauch
 widerrufen.
 
-## Update, Prüfung und Rückweg
+### Update, Prüfung und Rückweg
 
 1. Bisherigen freigegebenen Commit notieren, Code, private Einstellungen und
    relevante HKCU-Run-Werte geschützt sichern, Suite-Sitzungen schließen und
@@ -246,7 +274,7 @@ widerrufen.
    Signaturen erneut prüfen. Ein Controller-Rollback setzt verteilten
    Windows-Code nicht automatisch zurück.
 
-## Fehlerdiagnose und Ansible
+### Fehlerdiagnose und Ansible
 
 Bei HTTPS-Fehlern DNS, Proxy, Zertifikatsvertrauen und GitHub-API-Zugriff prüfen.
 Bei Signaturfehlern OpenSSH-`-Y`-Unterstützung, Kanal, Policy, ACLs, Sperrliste

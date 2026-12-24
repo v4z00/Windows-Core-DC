@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.17 – First-install MSI bootstrap
+
+- The Stable bootstrap verifies the release and MSI before installation, then
+  configures CoreDC and initializes its release trust from explicitly approved
+  fingerprints. All three fingerprints can be supplied for unattended setup.
+- A controller-provisioned trust policy takes precedence. Bootstrap-created
+  trust is published atomically with a protected Windows ACL.
+- README and installation guides lead with the MSI one-liner and link the
+  source-package installer in the special cases appendix.
+
 ## 0.1.16 – Standalone MSI and verified updates
 
 - Added the initial standalone CLI and MSI build checks. `setup` initializes
