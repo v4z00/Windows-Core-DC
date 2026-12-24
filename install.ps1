@@ -14,12 +14,16 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Commit')]
     [ValidatePattern('\A[0-9a-f]{40}\z')]
     [string]$Commit,
+    [Parameter(ParameterSetName = 'Latest')]
+    [ValidateSet('stable', 'staging')]
+    [string]$LatestChannel = 'stable',
     [ValidatePattern('\A[0-9a-f]{64}\z')]
     [string]$ManifestSha256,
     [ValidatePattern('\A[A-Za-z]:\\[^:*?"<>|\x00-\x1f]+\z')]
     [string]$TargetPath = 'C:\CoreDCSuite',
     [switch]$Private,
     [switch]$PrepareOnly,
+    [switch]$VerifyRelease,
     [switch]$NoAutostart
 )
 
@@ -167,6 +171,10 @@ function Assert-CoreTrustAcl {
     # Include delete, write attributes, write ACL/owner and the generic write/all bits.
     $writeMask = 0x500D0156
     if ($ParentOnly) { $writeMask = 0x500D0040 } # Deletion or security changes on OS-managed ancestors
+    if ($ParentOnly -and $Path -match '^[A-Za-z]:\\\z') {
+        # A drive root cannot be deleted as a directory; DELETE_CHILD still matters.
+        $writeMask = $writeMask -band (-bnot 0x10000)
+    }
     $inheritOnlyMask = [int][Security.AccessControl.AceFlags]::InheritOnly
     foreach ($ace in $descriptor.DiscretionaryAcl) {
         if ($ace -isnot [Security.AccessControl.QualifiedAce]) {
@@ -391,7 +399,7 @@ function Resolve-CoreSignedRelease {
     if ($result.ExitCode -ne 0 -or $result.Text -cnotmatch ' (SHA256:[A-Za-z0-9+/]+)\r?(?:\n|\z)') {
         throw [IO.InvalidDataException]::new('The release SSH signature is invalid, revoked or untrusted for its channel.')
     }
-    return [pscustomobject]@{ Commit = $signed.Commit; Fingerprint = $Matches[1] }
+    return [pscustomobject]@{ Commit = $signed.Commit; Fingerprint = $Matches[1]; TagObjectId = $objectId }
 }
 
 function Get-CoreSuiteFileMap {
@@ -465,10 +473,16 @@ function Save-CoreSuite {
 }
 
 if ($env:OS -ne 'Windows_NT') { throw 'Windows is required.' }
-if ($env:CORE_DC_CONFIG -and -not $PrepareOnly) {
+if ($env:CORE_DC_CONFIG -and -not ($PrepareOnly -or $VerifyRelease)) {
     throw 'Use -PrepareOnly and the native installer when CORE_DC_CONFIG is configured.'
 }
 $selection = $PSCmdlet.ParameterSetName
+if ($VerifyRelease -and ($selection -in @('Branch', 'Commit') -or $ManifestSha256 -or $PrepareOnly)) {
+    throw '-VerifyRelease requires a release tag, version or channel and local SSH release trust.'
+}
+if ($LatestChannel -eq 'staging' -and -not $VerifyRelease) {
+    throw 'Select an exact staging tag for installation.'
+}
 if ($selection -in @('Branch', 'Commit') -and -not ($ManifestSha256 -or $PrepareOnly)) {
     throw "Use -ManifestSha256 or -PrepareOnly with -Branch or -Commit. $releaseHelp"
 }
@@ -515,19 +529,21 @@ try {
             $ssh = Get-CoreSshKeygen
             $hasPolicy = Test-Path -LiteralPath (Join-Path $trustDirectory 'policy.json')
             if ($ssh -and $hasPolicy) {
-                $channel = if ($release) { $release.Channel } else { 'stable' }
+                $channel = if ($release) { $release.Channel } else { $LatestChannel }
                 $trust = Get-CoreTrustRule $trustDirectory $channel
             } elseif (-not $PrepareOnly) {
                 throw 'Windows OpenSSH with ssh-keygen -Y verify and a provisioned release trust policy are required for signed installation.'
             }
         }
         if ($selection -eq 'Latest') {
-            # Matching refs returns all tags with the stable prefix. Resolve the exact ref again before verifying.
-            $refs = Get-CoreGitHubJson -Client $client -Uri "$repoApi/git/matching-refs/tags/v" -Stage $stage -Token $token
+            # Resolve the selected exact ref again before verifying.
+            $prefix = if ($LatestChannel -eq 'staging') { 'refs/tags/staging/v' } else { 'refs/tags/v' }
+            $refs = Get-CoreGitHubJson -Client $client -Uri "$repoApi/git/matching-$prefix" -Stage $stage -Token $token
             $candidates = foreach ($entry in $refs) {
-                if ($entry.ref -isnot [string] -or -not $entry.ref.StartsWith('refs/tags/v', [StringComparison]::Ordinal)) { continue }
+                if ($entry.ref -isnot [string] -or -not $entry.ref.StartsWith($prefix, [StringComparison]::Ordinal)) { continue }
                 $candidate = Get-CoreReleaseTag $entry.ref.Substring('refs/tags/'.Length)
-                if ($candidate -and ($PrepareOnly -or [string]::CompareOrdinal($candidate.Key, $minimumKey) -ge 0)) { $candidate }
+                if ($candidate -and $candidate.Channel -ceq $LatestChannel -and
+                    ($PrepareOnly -or [string]::CompareOrdinal($candidate.Key, $minimumKey) -ge 0)) { $candidate }
             }
             foreach ($candidate in ($candidates | Sort-Object -Property Key -Descending)) {
                 if ($trust) {
@@ -536,16 +552,28 @@ try {
                         $verified = Resolve-CoreSignedRelease -Client $client -RepoApi $repoApi -Release $candidate `
                             -Stage $stage -Token $token -Ssh $ssh -Trust $trust
                     } catch [IO.InvalidDataException] {
+                        if ($VerifyRelease) { throw }
                         continue
                     }
                 }
                 $release = $candidate
                 break
             }
-            if (-not $release) { throw 'No eligible stable release tag was found.' }
+            if (-not $release) { throw "No eligible $LatestChannel release tag was found." }
         } elseif ($trust) {
             $verified = Resolve-CoreSignedRelease -Client $client -RepoApi $repoApi -Release $release `
                 -Stage $stage -Token $token -Ssh $ssh -Trust $trust
+        }
+        if ($VerifyRelease) {
+            if (-not $verified) { throw 'An independently verified SSH release tag is required.' }
+            return [pscustomobject]@{
+                Tag = $release.Tag
+                Channel = $release.Channel
+                Version = $release.Version
+                Commit = $verified.Commit
+                TagObjectId = $verified.TagObjectId
+                Fingerprint = $verified.Fingerprint
+            }
         }
         if ($release) { $ref = "refs/tags/$($release.Tag)" }
         if (-not ($verified -or $ManifestSha256)) {

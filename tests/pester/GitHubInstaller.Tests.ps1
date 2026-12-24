@@ -461,6 +461,17 @@ Describe 'GitHub HTTP request' {
 }
 
 Describe 'Local release trust ACL' {
+    It 'ignores DELETE only on the drive root, never DELETE_CHILD' -Skip:($env:OS -ne 'Windows_NT') {
+        Mock Get-Item { [pscustomobject]@{ PSIsContainer = $true; Attributes = [IO.FileAttributes]::Directory } }
+        $script:fixtureAcl = [Security.AccessControl.DirectorySecurity]::new()
+        $script:fixtureAcl.SetSecurityDescriptorSddlForm('O:BAG:SYD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x1301BF;;;AU)')
+        Mock Get-Acl { $script:fixtureAcl }
+        { Assert-CoreTrustAcl 'C:\' -Directory -ParentOnly } | Should -Not -Throw
+        { Assert-CoreTrustAcl 'C:\ProgramData' -Directory -ParentOnly } | Should -Throw '*changes by an untrusted account*'
+        $script:fixtureAcl.SetSecurityDescriptorSddlForm('O:BAG:SYD:(A;;FA;;;SY)(A;;FA;;;BA)(A;;0x40;;;AU)')
+        { Assert-CoreTrustAcl 'C:\' -Directory -ParentOnly } | Should -Throw '*changes by an untrusted account*'
+    }
+
     It 'rejects a reparse point before consulting the ACL' {
         Mock Get-Item {
             [pscustomobject]@{ PSIsContainer = $false; Attributes = [IO.FileAttributes]::ReparsePoint }
