@@ -61,6 +61,17 @@ ist dafür kein zusätzlicher Vertrauensanker. Die PowerShell-Ausführungsrichtl
 für die enthaltenen Skripte gilt unverändert. Ein Herausgeberwechsel benötigt
 einen separat signierten Vertrauenswechsel.
 
+Für den CI-Build eines signierten Tags werden die unabhängig gepflegten
+Kanal-Signierer als Repository-Variablen
+`COREDC_STAGING_ALLOWED_SIGNERS` und `COREDC_STABLE_ALLOWED_SIGNERS`
+bereitgestellt. Die jeweilige Widerrufsdatei wird in
+`COREDC_STAGING_REVOKED_BASE64` bzw. `COREDC_STABLE_REVOKED_BASE64` als
+Base64 abgelegt; ein leerer Wert entspricht einer leeren Sperrliste. Der
+Workflow verlangt einen SSH-signierten Tag mit exaktem Namen, dem
+passenden Kanal-Principal und einem Commit auf dem zugehörigen Branch.
+Er baut CLI und MSI zweimal und legt das bytegleich geprüfte unsignierte
+MSI als GitHub-Actions-Artefakt für die externe Signierung ab.
+
 Für signierte Tags ist der Windows OpenSSH Client mit `ssh-keygen.exe` und
 `-Y`-Unterstützung für SSH-Signaturen erforderlich. Ein SSH-Server ist nicht
 nötig. Eine vertrauenswürdige Windows-OpenSSH-Installation verwenden und den

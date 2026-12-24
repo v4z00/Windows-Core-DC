@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [staging, main]
+    tags: ['staging/v*', 'v*']
   pull_request:
     branches: [staging, main]
 
@@ -18,6 +19,38 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - name: Verify the signed release source
+        if: github.ref_type == 'tag'
+        shell: bash
+        env:
+          STAGING_SIGNERS: ${{ vars.COREDC_STAGING_ALLOWED_SIGNERS }}
+          STABLE_SIGNERS: ${{ vars.COREDC_STABLE_ALLOWED_SIGNERS }}
+          STAGING_REVOKED: ${{ vars.COREDC_STAGING_REVOKED_BASE64 }}
+          STABLE_REVOKED: ${{ vars.COREDC_STABLE_REVOKED_BASE64 }}
+        run: |
+          number='(0|[1-9][0-9]*)'
+          if [[ "$GITHUB_REF_NAME" =~ ^staging/v$number\.$number\.$number-test\.[1-9][0-9]*$ ]]; then
+            branch=staging principal=coredc-staging signers=$STAGING_SIGNERS revoked=$STAGING_REVOKED
+          elif [[ "$GITHUB_REF_NAME" =~ ^v$number\.$number\.$number$ ]]; then
+            branch=main principal=coredc-stable signers=$STABLE_SIGNERS revoked=$STABLE_REVOKED
+          else
+            echo 'Invalid CoreDC release tag' >&2
+            exit 1
+          fi
+          test -n "$signers"
+          test "$(git cat-file -t "$GITHUB_REF")" = tag
+          test "$(git for-each-ref --format='%(tag)' "$GITHUB_REF")" = "$GITHUB_REF_NAME"
+          test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$(git rev-parse HEAD)"
+          git merge-base --is-ancestor HEAD "refs/remotes/origin/$branch"
+          trust=$(mktemp -d)
+          trap 'rm -rf -- "$trust"' EXIT
+          printf '%s\n' "$signers" > "$trust/allowed"
+          printf '%s' "$revoked" | base64 -d > "$trust/revoked"
+          verification=$(git -c gpg.ssh.allowedSignersFile="$trust/allowed" \
+            -c gpg.ssh.revocationFile="$trust/revoked" verify-tag --raw "$GITHUB_REF" 2>&1)
+          printf '%s\n' "$verification"
+          grep -Fq "Good \"git\" signature for $principal with " <<< "$verification"
       - name: Build and compare CoreDC.exe twice
         shell: powershell
         run: |
@@ -82,6 +115,22 @@ jobs:
           fi
           python3 packaging/build_msi.py --tag "staging/v$version-test.2" \
             --exe "$RUNNER_TEMP/cli/cli-first/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC-upgrade.msi"
+      - name: Build the verified release candidate twice
+        if: github.ref_type == 'tag'
+        run: |
+          python3 packaging/build_msi.py --tag "$GITHUB_REF_NAME" \
+            --exe "$RUNNER_TEMP/cli/cli-first/CoreDC.exe" --output "$RUNNER_TEMP/release/CoreDC.msi"
+          python3 packaging/build_msi.py --tag "$GITHUB_REF_NAME" \
+            --exe "$RUNNER_TEMP/cli/cli-second/CoreDC.exe" --output "$RUNNER_TEMP/release-rebuild/CoreDC.msi"
+          sha256sum "$RUNNER_TEMP/release/CoreDC.msi" "$RUNNER_TEMP/release-rebuild/CoreDC.msi"
+          cmp "$RUNNER_TEMP/release/CoreDC.msi" "$RUNNER_TEMP/release-rebuild/CoreDC.msi"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: github.ref_type == 'tag'
+        with:
+          name: unsigned-release-candidate
+          path: ${{ runner.temp }}/release/CoreDC.msi
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: unsigned-msi-fixtures

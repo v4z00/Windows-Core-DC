@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "5699db5033efcdf15ca5c598b8c97eac216492666dd41cd3d5833d030590b940",
+      "sha256": "8144fdf16705b20a6f08322525c289ca4d7b9c1bf6adf6cf97963bdcc1661577",
       "mode": "0644"
     },
     ".gitignore": {
@@ -35,11 +35,11 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "007dabefe57f88e4a34810245d4548b2b4fca1972ab855802eac06459f3cd3a8",
+      "sha256": "b15d45f5c2917f5bc26c1d26951df388bc90cd53f2fb7e481bcd9cfd73f0fbe5",
       "mode": "0644"
     },
     "INSTALL.de.md": {
-      "sha256": "f95d8450228efaceff690cc34167c5c716aefa6adf637970fcc9503fafafdfc8",
+      "sha256": "9549b93dde79e1b78899b98f080f08df58fe2b35b4a4d0b4e5c62a2b7c00f5e7",
       "mode": "0644"
     },
     "INSTALL.md": {
