@@ -39,6 +39,29 @@ Invoke-MsiFixture -Operation '/i' -File 'CoreDC.msi' -Expected 0
 $first = & $exe version --json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $first.tag -notlike '*-test.1') { throw 'First MSI version not installed.' }
 
+# The disposable certificate is deliberately never added to a trusted root store.
+$certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=CoreDC CI Fixture' `
+    -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy NonExportable -HashAlgorithm SHA256
+$sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+$tool = Get-ChildItem -Path (Join-Path $sdk '*\x64\signtool.exe') -File |
+    Sort-Object FullName -Descending | Select-Object -First 1
+if (-not $tool) { throw 'Windows SDK signtool.exe is required.' }
+$signedMsi = Join-Path $env:RUNNER_TEMP 'core-dc-pinned-signature.msi'
+Copy-Item -LiteralPath (Join-Path $Packages 'CoreDC.msi') -Destination $signedMsi
+& $tool.FullName sign /fd SHA256 /sha1 $certificate.Thumbprint $signedMsi
+if ($LASTEXITCODE -ne 0) { throw 'Test MSI signing failed.' }
+if ((Get-AuthenticodeSignature -LiteralPath $signedMsi).Status -eq 'Valid') {
+    throw 'The fixture unexpectedly has a Windows-trusted signature chain.'
+}
+$sha256 = [Security.Cryptography.SHA256]::Create()
+try { $pin = [BitConverter]::ToString($sha256.ComputeHash($certificate.RawData)).Replace('-', '') }
+finally { $sha256.Dispose() }
+& $exe verify-msi-signature $signedMsi $pin $certificate.Thumbprint
+if ($LASTEXITCODE -ne 0) { throw 'Pinned embedded Authenticode verification failed.' }
+$negative = Start-Process -FilePath $exe -ArgumentList "verify-msi-signature `"$signedMsi`" $('0' * 64) $($certificate.Thumbprint)" `
+    -Wait -PassThru -NoNewWindow
+if ($negative.ExitCode -eq 0) { throw 'The MSI was accepted with the wrong policy fingerprint.' }
+
 # Existing state is seeded explicitly: migration and first-install provisioning
 # are separate tests once the corresponding installer actions are wired in.
 $acl = New-Object Security.AccessControl.DirectorySecurity

@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "e3a056e8a15c7da3ae709cc561bbf50be249710bf09871a427ecc346c48bc850",
+      "sha256": "a5038440daaab1998d567eb13a517d1173d9a702363bbda07038973e5cac82ef",
       "mode": "0644"
     },
     ".gitignore": {
@@ -67,7 +67,11 @@
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
-      "sha256": "84039adf048a1573dd82a71e2ee1ab6944b8a36273385a8d97a147dcf47f1bf3",
+      "sha256": "0f8b4070efa0b4077b7db20b858c8af6521b89774412cec3f30673fb2dbc9da2",
+      "mode": "0644"
+    },
+    "cli/MsiAuthenticode.cs": {
+      "sha256": "ae8ee783b0553a13726cb07bf6e0fe00ac7200a9b227a03a59590b7e12ea2383",
       "mode": "0644"
     },
     "cli/UpdateSettings.cs": {
@@ -75,7 +79,7 @@
       "mode": "0644"
     },
     "cli/build.ps1": {
-      "sha256": "a630d1eb8e9913920ff11fb8f71fc3b3b98fd3a70b5c60a19fb1259089dce6e7",
+      "sha256": "4e5a917a42ff6423df3ade8703f358b5c1ae31048de665cd31014a93c4a2efb8",
       "mode": "0644"
     },
     "controller-addon.json": {
@@ -91,7 +95,7 @@
       "mode": "0644"
     },
     "install.ps1": {
-      "sha256": "74b1f3a17261081f67870a181f6c87473986a5691e06d1d1b6ef77ccb7fb9d23",
+      "sha256": "cc113a3bf6494447b1f21cdc6f83b43f8f79420ad88c7faa302223a8481b9b2c",
       "mode": "0644"
     },
     "integration/core-dc.json": {
@@ -379,7 +383,7 @@
       "mode": "0644"
     },
     "tests/msi_transaction_fixture.ps1": {
-      "sha256": "fd049e606d6cc71fcf589cfb58bbc577b08aa0373773fc48a4ec405193cb9302",
+      "sha256": "0cd8a008ca4ecbd189fe244452f1acbf9441b8fc697102968152cdfac00f939c",
       "mode": "0644"
     },
     "tests/pester/ADAccountActions.Tests.ps1": {
@@ -387,7 +391,7 @@
       "mode": "0644"
     },
     "tests/pester/GitHubInstaller.Tests.ps1": {
-      "sha256": "e835617c4c780187daec5b59ce482dc016cbb6be11919b85aa9035c9ae81e1d0",
+      "sha256": "d94ddd37b104246f00996fbc673b8d1ccefb308d4a01437c8a9f437a8b977707",
       "mode": "0644"
     },
     "tests/pester/Ownership.Tests.ps1": {

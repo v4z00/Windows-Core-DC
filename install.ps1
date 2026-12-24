@@ -238,11 +238,16 @@ function Get-CoreTrustRule {
         }
     }
     $revokedPath = if ($revoked.Length) { $revoked.FullName }
+    $publisherHash = $rule.publisher_certificate_sha256
+    if ($null -ne $publisherHash -and ($publisherHash -isnot [string] -or $publisherHash -notmatch '\A[0-9a-f]{64}\z')) {
+        throw 'Invalid policy fingerprint for the MSI signing certificate.'
+    }
     return [pscustomobject]@{
         Principal = $principal
         Signers = $signers.FullName
         Revoked = $revokedPath
         Minimum = $minimum.Key
+        PublisherCertificateSha256 = $publisherHash
     }
 }
 
@@ -498,6 +503,9 @@ function Save-CoreMsiAsset {
 function Get-CoreVerifiedMsi {
     param($Client, [string]$RepoApi, $Release, $VerifiedTag, $Trust, [string]$Ssh, [string]$Stage, [string]$InstalledVersion)
 
+    if ($Trust.PublisherCertificateSha256 -notmatch '\A[0-9a-f]{64}\z') {
+        throw 'The local release policy must pin the MSI signing certificate (publisher_certificate_sha256).'
+    }
     $encoded = [uri]::EscapeDataString($Release.Tag)
     $published = Get-CoreGitHubJson -Client $Client -Uri "$RepoApi/releases/tags/$encoded" -Stage $Stage
     if ($published.tag_name -cne $Release.Tag -or $published.draft) {
@@ -555,16 +563,25 @@ function Get-CoreVerifiedMsi {
     $msi = Join-Path $Stage 'CoreDC.msi'
     Save-CoreMsiAsset -Client $Client -Uri $locations['CoreDC.msi'] -Path $msi -Limit $limits['CoreDC.msi']
     if ((Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash -ine $hash) { throw 'MSI SHA-256 mismatch.' }
-    $signature = Get-AuthenticodeSignature -LiteralPath $msi
-    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -cne $manifest.publisher_thumbprint) {
-        throw 'MSI Authenticode signature invalid or unexpected publisher.'
-    }
+    Test-CoreMsiAuthenticode -Path $msi -PolicyFingerprint $Trust.PublisherCertificateSha256 `
+        -ReceiptThumbprint $manifest.publisher_thumbprint
     $properties = Get-CoreMsiProperties $msi
     if ($properties.ProductVersion -cne $msiVersion.ToString() -or
         $properties.UpgradeCode -ine '{C82957F7-8182-4E16-ACC6-7A8EF4EC25B3}') {
         throw 'MSI ProductVersion or UpgradeCode does not match CoreDC.'
     }
     return [pscustomobject]@{ Tag = $Release.Tag; Commit = $VerifiedTag.Commit; MsiVersion = $msiVersion.ToString(); Path = $msi }
+}
+
+function Test-CoreMsiAuthenticode {
+    param([string]$Path, [string]$PolicyFingerprint, [string]$ReceiptThumbprint)
+
+    $verifier = Join-Path $PSScriptRoot 'CoreDC.exe'
+    if (-not (Test-Path -LiteralPath $verifier -PathType Leaf)) {
+        throw 'The installed CoreDC.exe is required to verify the MSI Authenticode signature.'
+    }
+    & $verifier verify-msi-signature $Path $PolicyFingerprint $ReceiptThumbprint
+    if ($LASTEXITCODE -ne 0) { throw 'MSI Authenticode signature invalid or unexpected publisher.' }
 }
 
 function Get-CoreMsiProperties {

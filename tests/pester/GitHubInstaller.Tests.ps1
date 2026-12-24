@@ -467,9 +467,11 @@ Describe 'MSI release verification' {
         $script:msiBytes = [Text.Encoding]::ASCII.GetBytes('fixture MSI')
         $script:thumbprint = 'A' * 40
         $script:fingerprint = 'SHA256:' + ('B' * 43)
-        $script:tag = Get-CoreReleaseTag 'v0.1.15'
+        $script:tag = @{ Tag = 'v0.1.15'; Version = '0.1.15'; Channel = 'stable' }
+        $script:utf8 = [Text.UTF8Encoding]::new($false, $true)
         $script:verified = @{ Commit = ('c' * 40); Fingerprint = $script:fingerprint }
-        $script:trust = @{ Principal = 'coredc-stable'; Signers = 'fixture'; Revoked = 'fixture-revoked' }
+        $script:trust = @{ Principal = 'coredc-stable'; Signers = 'fixture'; Revoked = 'fixture-revoked'
+            PublisherCertificateSha256 = ('d' * 64) }
         $fixture = Join-Path $script:stage 'fixture'
         [IO.File]::WriteAllBytes($fixture, $script:msiBytes)
         $script:manifest = @{
@@ -491,7 +493,7 @@ Describe 'MSI release verification' {
             }
         }
         Mock Invoke-CoreSshKeygen { @{ ExitCode = 0; Text = "Good signature with fixture $script:fingerprint`n" } }
-        Mock Get-AuthenticodeSignature { @{ Status = 'Valid'; SignerCertificate = @{ Thumbprint = $script:thumbprint } } }
+        Mock Test-CoreMsiAuthenticode {}
         Mock Get-CoreMsiProperties { @{ ProductVersion = '0.1.4095'; UpgradeCode = '{C82957F7-8182-4E16-ACC6-7A8EF4EC25B3}' } }
     }
 
@@ -499,6 +501,7 @@ Describe 'MSI release verification' {
         $result = Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage '0.1.3839'
         $result.Commit | Should -Be $script:verified.Commit
         Should -Invoke Invoke-CoreSshKeygen -ParameterFilter { $Arguments -like '*-r "fixture-revoked"*' } -Times 1
+        Should -Invoke Test-CoreMsiAuthenticode -ParameterFilter { $PolicyFingerprint -ceq ('d' * 64) } -Times 1
     }
 
     It 'rejects a downgrade before downloading the MSI' {
@@ -511,13 +514,20 @@ Describe 'MSI release verification' {
         $script:msiBytes = [Text.Encoding]::ASCII.GetBytes('changed fixture')
         { Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage } |
             Should -Throw '*SHA-256 mismatch*'
-        Should -Invoke Get-AuthenticodeSignature -Times 0
+        Should -Invoke Test-CoreMsiAuthenticode -Times 0
     }
 
     It 'rejects an otherwise valid signature with the wrong publisher' {
-        Mock Get-AuthenticodeSignature { @{ Status = 'Valid'; SignerCertificate = @{ Thumbprint = 'B' * 40 } } }
+        Mock Test-CoreMsiAuthenticode { throw 'Unexpected publisher' }
         { Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage } |
             Should -Throw '*unexpected publisher*'
+    }
+
+    It 'refuses a policy without an Authenticode pin before downloading assets' {
+        $script:trust.Remove('PublisherCertificateSha256')
+        { Get-CoreVerifiedMsi $null 'https://api.github.com' $script:tag $script:verified $script:trust 'ssh' $script:stage } |
+            Should -Throw '*must pin*'
+        Should -Invoke Save-CoreMsiAsset -Times 0
     }
 }
 

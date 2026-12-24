@@ -34,6 +34,11 @@ internal static class CoreDC
         try
         {
             string command = args[0];
+            if (command == "verify-msi-signature" && args.Length == 4)
+            {
+                MsiAuthenticode.Verify(args[1], args[2], args[3]);
+                return 0;
+            }
             if (command == "config")
                 return Configure(args);
             if (command == "update" && (args.Length == 2 || (args.Length == 3 && args[2] == "--json"))

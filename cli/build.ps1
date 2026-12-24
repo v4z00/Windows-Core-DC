@@ -16,8 +16,9 @@ try {
     Set-Content -LiteralPath $versionSource -Encoding Ascii -Value "using System.Reflection; [assembly: AssemblyInformationalVersion(`"$version`")]"
     & $compiler /nologo /target:exe /platform:x64 /optimize+ /warnaserror+ `
         "/reference:$(Join-Path $framework 'System.Web.Extensions.dll')" `
+        "/reference:$(Join-Path $framework 'System.Security.dll')" `
         "/out:$output" (Join-Path $PSScriptRoot 'CoreDC.cs') `
-        (Join-Path $PSScriptRoot 'UpdateSettings.cs') $versionSource
+        (Join-Path $PSScriptRoot 'UpdateSettings.cs') (Join-Path $PSScriptRoot 'MsiAuthenticode.cs') $versionSource
     if ($LASTEXITCODE -ne 0) { throw 'CoreDC.exe could not be built.' }
 } finally {
     if (Test-Path -LiteralPath $versionSource) { Remove-Item -LiteralPath $versionSource }
