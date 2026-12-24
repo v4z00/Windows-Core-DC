@@ -10,8 +10,36 @@ permissions:
   contents: read
 
 jobs:
+  cli:
+    name: Reproduce unsigned CLI
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and compare CoreDC.exe twice
+        shell: powershell
+        run: |
+          $first = "$env:RUNNER_TEMP\cli-first\CoreDC.exe"
+          $second = "$env:RUNNER_TEMP\cli-second\CoreDC.exe"
+          ./cli/build.ps1 -Reproducible -OutputPath $first
+          ./cli/build.ps1 -Reproducible -OutputPath $second
+          $a, $b = Get-FileHash -LiteralPath $first, $second -Algorithm SHA256
+          $a, $b | Format-Table -AutoSize
+          if ($a.Hash -cne $b.Hash) { throw 'Unsigned CLI builds differ.' }
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: unsigned-cli-fixtures
+          path: |
+            ${{ runner.temp }}/cli-first/CoreDC.exe
+            ${{ runner.temp }}/cli-second/CoreDC.exe
+          if-no-files-found: error
+          retention-days: 3
+
   msi:
     name: MSI authoring check
+    needs: cli
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,17 +49,18 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends wixl msitools mono-mcs libmono-system-web-extensions4.0-cil
+          sudo apt-get install -y --no-install-recommends wixl msitools
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: unsigned-cli-fixtures
+          path: ${{ runner.temp }}/cli
       - name: Build and inspect the unsigned MSI
         run: |
           version=$(cat VERSION.txt)
-          printf 'using System.Reflection; [assembly: AssemblyInformationalVersion("%s")]\n' "$version" > "$RUNNER_TEMP/Version.cs"
-          mcs -nologo -warnaserror -optimize -platform:x64 -r:System.Web.Extensions -r:System.Security \
-            -out:"$RUNNER_TEMP/CoreDC.exe" cli/*.cs "$RUNNER_TEMP/Version.cs"
           python3 packaging/build_msi.py --tag "staging/v$version-test.1" \
-            --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC.msi"
+            --exe "$RUNNER_TEMP/cli/cli-first/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC.msi"
           python3 packaging/build_msi.py --tag "staging/v$version-test.1" \
-            --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/rebuild/CoreDC.msi"
+            --exe "$RUNNER_TEMP/cli/cli-second/CoreDC.exe" --output "$RUNNER_TEMP/rebuild/CoreDC.msi"
           sha256sum "$RUNNER_TEMP/CoreDC.msi" "$RUNNER_TEMP/rebuild/CoreDC.msi"
           cmp "$RUNNER_TEMP/CoreDC.msi" "$RUNNER_TEMP/rebuild/CoreDC.msi"
           msiinfo export "$RUNNER_TEMP/CoreDC.msi" Property | tr -d '\r' | tee "$RUNNER_TEMP/Property.idt"
@@ -52,7 +81,7 @@ jobs:
               awk 'NR > 3 && NF { exit 1 }'
           fi
           python3 packaging/build_msi.py --tag "staging/v$version-test.2" \
-            --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC-upgrade.msi"
+            --exe "$RUNNER_TEMP/cli/cli-first/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC-upgrade.msi"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: unsigned-msi-fixtures

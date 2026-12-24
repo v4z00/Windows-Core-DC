@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "d8800d6ef4e6ea5c68096ae890f7a12542465cd8612f8bdc861bb0cecb69ad0e",
+      "sha256": "5699db5033efcdf15ca5c598b8c97eac216492666dd41cd3d5833d030590b940",
       "mode": "0644"
     },
     ".gitignore": {
@@ -87,7 +87,7 @@
       "mode": "0644"
     },
     "cli/build.ps1": {
-      "sha256": "99063a44d3c324d5130a4c1a5dc8b1d1dda683db07957db5d267063ef1d47dfa",
+      "sha256": "49ca9ae7f7d802216dfea9032b57ae71ad2c69a40992d4bfe0df1b7be08b29ca",
       "mode": "0644"
     },
     "controller-addon.json": {
