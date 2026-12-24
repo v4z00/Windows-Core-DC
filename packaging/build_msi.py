@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -15,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 UPGRADE_CODE = uuid.UUID('c82957f7-8182-4e16-acc6-7a8ef4ec25b3')
 WIX = 'http://schemas.microsoft.com/wix/2006/wi'
 TAG = re.compile(r'(?:staging/)?v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-test\.([1-9]\d*))?\Z')
+PACKAGE_TIMESTAMP = 946684800  # 2000-01-01 UTC, representable in CAB's DOS timestamp
+SUMMARY_TIMESTAMP = b'2000/01/01 00:00:00'
 
 
 def element(parent, name, **attributes):
@@ -80,10 +83,11 @@ def author(stage, tag, msi_version):
         Manufacturer='CoreDC',
         UpgradeCode=str(UPGRADE_CODE).upper(),
     )
+    package_id = identity(f'package/{tag}/{fingerprint.hexdigest()}')
     element(
         product,
         'Package',
-        Id=identity(f'package/{tag}/{fingerprint.hexdigest()}'),
+        Id=package_id,
         InstallerVersion='500',
         Compressed='yes',
         InstallScope='perMachine',
@@ -132,6 +136,27 @@ def author(stage, tag, msi_version):
         )
         element(feature, 'ComponentRef', Id=component_id)
     ET.ElementTree(wix).write(stage / 'CoreDC.wxs', encoding='utf-8', xml_declaration=True)
+    return package_id
+
+
+def normalize_summary(stage, msiinfo, msibuild, package_id, environment):
+    summary = subprocess.check_output(  # noqa: S603
+        [msiinfo, 'export', 'CoreDC.msi', '_SummaryInformation'], cwd=stage, env=environment
+    )
+    expected = {b'9': ('{' + package_id + '}').encode('ascii'), b'12': SUMMARY_TIMESTAMP, b'13': SUMMARY_TIMESTAMP}
+    lines = summary.splitlines()
+    seen = set()
+    for index in range(3, len(lines)):
+        property_id, _, _ = lines[index].partition(b'\t')
+        if property_id in expected:
+            lines[index] = property_id + b'\t' + expected[property_id]
+            seen.add(property_id)
+    if seen != set(expected):
+        raise ValueError('Missing PackageCode or timestamp in the MSI Summary Information')
+    (stage / 'summary.idt').write_bytes(b'\r\n'.join(lines) + b'\r\n')
+    subprocess.run(  # noqa: S603
+        [msibuild, 'CoreDC.msi', '-i', 'summary.idt'], cwd=stage, env=environment, check=True
+    )
 
 
 def main():
@@ -147,9 +172,10 @@ def main():
     output = args.output.resolve()
     if output.exists():
         parser.error('--output already exists')
-    wixl = shutil.which('wixl')
-    if not wixl:
-        parser.error('wixl must be installed on the build host')
+    wixl, msiinfo, msibuild = (shutil.which(name) for name in ('wixl', 'msiinfo', 'msibuild'))
+    if not all((wixl, msiinfo, msibuild)):
+        parser.error('wixl and msitools must be installed on the build host')
+    environment = {**os.environ, 'TZ': 'UTC', 'LC_ALL': 'C.UTF-8'}
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temp:
         stage = Path(temp)
@@ -160,13 +186,18 @@ def main():
         shutil.copyfile(ROOT / 'cli/Setup-CoreDCTasks.ps1', payload / 'Setup-CoreDCTasks.ps1')
         metadata = {'tag': args.tag, 'msi_version': msi_version, 'product_code': product_code(args.tag)}
         (payload / 'package.json').write_text(json.dumps(metadata, sort_keys=True) + '\n', encoding='utf-8')
-        author(stage, args.tag, msi_version)
+        package_id = author(stage, args.tag, msi_version)
+        for file in payload.rglob('*'):
+            if file.is_file():
+                os.utime(file, (PACKAGE_TIMESTAMP, PACKAGE_TIMESTAMP))
         # The executable comes from the build environment; all arguments are fixed.
         subprocess.run(  # noqa: S603
             [str(Path(wixl).resolve(strict=True)), '-a', 'x64', '-o', 'CoreDC.msi', 'CoreDC.wxs'],
             cwd=stage,
+            env=environment,
             check=True,
         )
+        normalize_summary(stage, msiinfo, msibuild, package_id, environment)
         (stage / 'CoreDC.msi').rename(output)
     print(output)
 

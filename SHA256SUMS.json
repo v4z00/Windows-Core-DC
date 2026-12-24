@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "01682b9ba98429d36dcfa4940713949a3bca9981d0abecb7e111303c9219c917",
+      "sha256": "d8800d6ef4e6ea5c68096ae890f7a12542465cd8612f8bdc861bb0cecb69ad0e",
       "mode": "0644"
     },
     ".gitignore": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "ebfe194f428c9aa0d4b939d1ae30bf472e78612bc0cf32d1b4ebfcd04d832978",
+      "sha256": "007dabefe57f88e4a34810245d4548b2b4fca1972ab855802eac06459f3cd3a8",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -119,7 +119,7 @@
       "mode": "0755"
     },
     "packaging/build_msi.py": {
-      "sha256": "9689fd1cc698f3f5e99226311d7eb885ab1d9fc886066efec85edff298753509",
+      "sha256": "10ae0e3479e369ec9473edb8a8c94a267c241e44884af61c32c1f18b3ae19931",
       "mode": "0644"
     },
     "packaging/release_manifest.py": {

@@ -7,6 +7,8 @@
   The CLI records standalone health runs locally and can check or queue MSI
   updates verified against the provisioned release policy. This is a
   staging-only build, not a customer installer.
+- Normalize CAB and MSI summary timestamps and compare two unsigned MSI
+  builds from identical payload inputs in CI.
 
 The native installer accepts a `DELETE` permission on a drive root used as an
 ancestor. It still rejects permissions that let an untrusted account remove

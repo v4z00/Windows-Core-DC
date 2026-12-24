@@ -30,6 +30,10 @@ jobs:
             -out:"$RUNNER_TEMP/CoreDC.exe" cli/*.cs "$RUNNER_TEMP/Version.cs"
           python3 packaging/build_msi.py --tag "staging/v$version-test.1" \
             --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC.msi"
+          python3 packaging/build_msi.py --tag "staging/v$version-test.1" \
+            --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/rebuild/CoreDC.msi"
+          sha256sum "$RUNNER_TEMP/CoreDC.msi" "$RUNNER_TEMP/rebuild/CoreDC.msi"
+          cmp "$RUNNER_TEMP/CoreDC.msi" "$RUNNER_TEMP/rebuild/CoreDC.msi"
           msiinfo export "$RUNNER_TEMP/CoreDC.msi" Property | tr -d '\r' | tee "$RUNNER_TEMP/Property.idt"
           grep -Fx $'REBOOT\tReallySuppress' "$RUNNER_TEMP/Property.idt"
           grep -Fi 'C82957F7-8182-4E16-ACC6-7A8EF4EC25B3' "$RUNNER_TEMP/Property.idt"
