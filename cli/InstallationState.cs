@@ -123,7 +123,7 @@ internal static class InstallationState
             AssertPrivateAcl(input.GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner));
         }
         byte[] bytes = File.ReadAllBytes(full);
-        string text = new UTF8Encoding(false, true).GetString(bytes).TrimStart('\uFEFF');
+        string text = new UTF8Encoding(false, true).GetString(bytes).TrimStart(new[] { '\uFEFF' });
         var settings = new JavaScriptSerializer().Deserialize<Dictionary<string, object>>(text);
         object schema;
         if (settings == null || !settings.TryGetValue("SchemaVersion", out schema) || !Object.Equals(schema, 1)

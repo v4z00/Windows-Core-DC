@@ -38,6 +38,7 @@ function Invoke-MsiFixture {
 Invoke-MsiFixture -Operation '/i' -File 'CoreDC.msi' -Expected 0
 $first = & $exe version --json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $first.tag -notlike '*-test.1') { throw 'First MSI version not installed.' }
+if (Test-Path -LiteralPath $state) { throw 'The file-only MSI created CoreDC runtime state.' }
 
 # The disposable certificate is deliberately never added to a trusted root store.
 $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=CoreDC CI Fixture' `
@@ -63,7 +64,10 @@ $negative = Start-Process -FilePath $exe -ArgumentList "verify-msi-signature `"$
 if ($negative.ExitCode -eq 0) { throw 'The MSI was accepted with the wrong policy fingerprint.' }
 
 $legacy = Join-Path $env:RUNNER_TEMP 'core-dc-legacy-settings.json'
-[IO.File]::WriteAllText($legacy, '{"SchemaVersion":1,"Environment":{},"Health":{"HealthLogName":"fixture-health.json"},"Autostart":{}}')
+$settings = Get-Content -LiteralPath (Join-Path $program 'suite\config\settings.example.json') -Raw | ConvertFrom-Json
+$settings.Environment.StateRoot = $state
+$settings.Health.HealthLogName = 'fixture-health.json'
+[IO.File]::WriteAllText($legacy, ($settings | ConvertTo-Json -Depth 20))
 $null = & $exe migrate --from-config $legacy
 if ($LASTEXITCODE -ne 0) { throw 'Legacy configuration import failed.' }
 $config = Join-Path $state 'config\settings.json'
@@ -72,20 +76,25 @@ if ((Get-FileHash -LiteralPath $config).Hash -ne (Get-FileHash -LiteralPath $leg
 }
 $null = & $exe setup
 if ($LASTEXITCODE -ne 0) { throw 'Idempotent setup failed after migration.' }
+$menu = Get-ScheduledTask -TaskPath '\' -TaskName 'CoreDC administrative console'
+if ($menu.Principal.LogonType.ToString() -ne 'Group' -or $menu.Actions[0].Arguments -cne 'menu') {
+    throw 'The native setup did not register the administrative menu correctly.'
+}
+$healthTask = Get-ScheduledTask -TaskPath '\' -TaskName 'CoreDC health checks'
+if ($healthTask.Actions[0].Arguments -cne 'health') { throw 'The native setup did not register CoreDC health.' }
 $null = [IO.Directory]::CreateDirectory((Join-Path $state 'release-trust'))
 $trustFixture = Join-Path $state 'release-trust\fixture.json'
 [IO.File]::WriteAllText($trustFixture, '{"fixture":true}')
-$snapshot = Join-Path $state 'fixture-health.json'
-[IO.File]::WriteAllText($snapshot, '{"schema":1,"updated_utc":"2026-01-01T00:00:00Z","status":"success"}')
+$null = & $exe health
+$healthExit = $LASTEXITCODE
+if ($healthExit -ne 1) { throw "Expected a failing health check on a runner without Active Directory: $healthExit" }
 $database = Join-Path $state 'jobs.sqlite3'
-& python -c "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.executescript('CREATE TABLE runs (job,status,exit_code,started,source,epoch,run_id);'); c.execute('INSERT INTO runs VALUES (?,?,?,?,?,?,?)', ('core-dc-health','success',0,1767225600,'fixture','one','one')); c.commit(); c.close()" $database
-if ($LASTEXITCODE -ne 0) { throw 'Could not create fixture database.' }
 $jobs = @(& $exe jobs history --json | ConvertFrom-Json)
-if ($LASTEXITCODE -ne 0 -or @($jobs | Where-Object { $_.job -eq 'core-dc-health' -and $_.exit_code -eq 0 }).Count -ne 1) {
-    throw 'The CLI did not read the local fixture job.'
+if ($LASTEXITCODE -ne 0 -or @($jobs | Where-Object { $_.job -eq 'core-dc-health' -and $_.exit_code -eq $healthExit }).Count -ne 1) {
+    throw 'The CLI did not record and read the local health job.'
 }
 $status = & $exe status --json | ConvertFrom-Json
-if ($LASTEXITCODE -ne 0 -or $status.status -ne 'success') { throw 'Local health snapshot could not be read.' }
+if ($LASTEXITCODE -ne 0 -or $status.status -ne 'failed') { throw 'Local health snapshot could not be read.' }
 foreach ($mode in 'controller', 'auto', 'pinned') {
     $arguments = @('config', 'set', $mode, 'stable')
     if ($mode -eq 'pinned') { $arguments += 'v0.1.15' }
@@ -93,6 +102,12 @@ foreach ($mode in 'controller', 'auto', 'pinned') {
     if ($LASTEXITCODE -ne 0) { throw "Cannot set update mode: $mode" }
     $checked = & $exe config get --json | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0 -or $checked.mode -ne $mode) { throw "Update mode not persisted: $mode" }
+    if ($mode -eq 'controller') {
+        $blocked = & $exe update apply --json | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $blocked.status -ne 'controller_required') {
+            throw 'The controller mode permitted a self-update.'
+        }
+    }
 }
 $before = Get-FileHash -LiteralPath $trustFixture, $config, $database, (Join-Path $state 'update.json')
 

@@ -43,6 +43,10 @@ jobs:
             $1 == "ForceReboot" || $1 == "ScheduleReboot" { reboot = 1 }
             END { exit !(init && init < remove && remove < files && !reboot) }
           ' "$RUNNER_TEMP/Sequence.idt"
+          if msiinfo tables "$RUNNER_TEMP/CoreDC.msi" | tr -d '\r' | grep -Fx CustomAction; then
+            msiinfo export "$RUNNER_TEMP/CoreDC.msi" CustomAction |
+              awk 'NR > 3 && NF { exit 1 }'
+          fi
           python3 packaging/build_msi.py --tag "staging/v$version-test.2" \
             --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC-upgrade.msi"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -177,7 +181,7 @@ jobs:
           }
       - name: Parse installer and suite
         run: |
-          $sources = @(Get-Item -LiteralPath ./install.ps1) + @(Get-ChildItem -LiteralPath src -Recurse -File |
+          $sources = @(Get-Item -LiteralPath ./install.ps1) + @(Get-ChildItem -LiteralPath src,cli -Recurse -File |
             Where-Object { $_.Extension -in '.ps1', '.psm1', '.psd1' })
           if (!$sources.Count) { throw 'No PowerShell sources found' }
           foreach ($source in $sources) {

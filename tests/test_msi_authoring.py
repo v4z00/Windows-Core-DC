@@ -45,6 +45,7 @@ def test_wix_authoring_preserves_the_upgrade_family_and_does_not_own_user_state(
         assert newer is not None and newer.attrib['OnlyDetect'] == 'yes'
         assert product.find(".//w:Directory[@Id='ProgramFiles64Folder']", namespace) is not None
         assert product.find(".//w:Directory[@Id='CommonAppDataFolder']", namespace) is None
+        assert product.find('w:CustomAction', namespace) is None
         files = {file.attrib['Name'] for file in product.findall('.//w:File', namespace)}
         assert {'CoreDC.exe', 'settings.example.json'} <= files
         assert 'settings.json' not in files

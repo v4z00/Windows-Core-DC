@@ -153,6 +153,7 @@ def main():
         payload.mkdir()
         add_payload(payload, executable)
         shutil.copyfile(ROOT / 'install.ps1', payload / 'Verify-CoreDCPackage.ps1')
+        shutil.copyfile(ROOT / 'cli/Setup-CoreDCTasks.ps1', payload / 'Setup-CoreDCTasks.ps1')
         (payload / 'package.json').write_text(
             json.dumps({'tag': args.tag, 'msi_version': msi_version}, sort_keys=True) + '\n',
             encoding='utf-8',

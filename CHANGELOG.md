@@ -2,9 +2,11 @@
 
 ## Unreleased
 
-- Added the initial standalone CLI and unsigned MSI build checks. The CLI
-  reads local job history and can store the update policy; it does not yet
-  apply updates. This is a staging-only build, not a customer installer.
+- Added the initial standalone CLI and MSI build checks. `setup` initializes
+  local configuration and tasks, and `migrate` imports a legacy settings file.
+  The CLI records standalone health runs locally and can check or queue MSI
+  updates verified against the provisioned release policy. This is a
+  staging-only build, not a customer installer.
 
 The native installer accepts a `DELETE` permission on a drive root used as an
 ancestor. It still rejects permissions that let an untrusted account remove

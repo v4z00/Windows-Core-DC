@@ -51,6 +51,16 @@ Die Windows-Ausführungsrichtlinie bleibt unverändert.
 
 ## Release-Vertrauen unter Windows bereitstellen
 
+Für MSI-Updates muss die jeweilige Kanalregel zusätzlich
+`publisher_certificate_sha256` enthalten: SHA-256 über die DER-Kodierung des
+freigegebenen Authenticode-Herausgeberzertifikats (64 Hexzeichen). Die
+SSH-Signatur des Release-Tags und des Paketbelegs bleibt Pflicht. Bei der
+MSI-Prüfung prüft CoreDC den eingebetteten Authenticode-Signierer und den
+signierten Dateiinhalt gegen diesen Pin; der Windows-Stammzertifikatspeicher
+ist dafür kein zusätzlicher Vertrauensanker. Die PowerShell-Ausführungsrichtlinie
+für die enthaltenen Skripte gilt unverändert. Ein Herausgeberwechsel benötigt
+einen separat signierten Vertrauenswechsel.
+
 Für signierte Tags ist der Windows OpenSSH Client mit `ssh-keygen.exe` und
 `-Y`-Unterstützung für SSH-Signaturen erforderlich. Ein SSH-Server ist nicht
 nötig. Eine vertrauenswürdige Windows-OpenSSH-Installation verwenden und den

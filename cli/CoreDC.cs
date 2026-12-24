@@ -52,15 +52,15 @@ internal static class CoreDC
                 return RunUpdate(true, args.Length == 3);
             if (command == "health" && args.Length == 1)
                 return RunHealth();
+            if (command == "menu" && args.Length == 1)
+                return RunSuiteScript("Ad-Shell.ps1", true);
             if ((command == "setup" || command == "migrate") && args.Length == 1)
             {
-                Console.WriteLine(InstallationState.Initialize(StateDirectory, null, command == "migrate"));
-                return 0;
+                return SetUp(null, command == "migrate");
             }
             if (command == "migrate" && args.Length == 3 && args[1] == "--from-config")
             {
-                Console.WriteLine(InstallationState.Initialize(StateDirectory, args[2], true));
-                return 0;
+                return SetUp(args[2], true);
             }
             bool asJson = false;
             int limit = 20;
@@ -231,21 +231,62 @@ internal static class CoreDC
         return Json.Deserialize<Dictionary<string, object>>(File.ReadAllText(SettingsPath(), Encoding.UTF8));
     }
 
+    private static int SetUp(string legacy, bool migrate)
+    {
+        string configuration = InstallationState.Initialize(StateDirectory, legacy, migrate);
+        Console.WriteLine(configuration);
+        return RunPowerShell(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Setup-CoreDCTasks.ps1"), false, true,
+            Path.Combine(StateDirectory, "config", "settings.json"));
+    }
+
+    private static int RunSuiteScript(string name, bool interactive)
+    {
+        return RunPowerShell(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "suite", name), interactive, !interactive);
+    }
+
     private static int RunHealth()
     {
-        string configuration = SettingsPath();
-        string suite = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "suite");
-        string healthScript = Path.Combine(suite, "Ad-Health.ps1");
-        if (!File.Exists(healthScript))
-            throw new FileNotFoundException("The installed CoreDC health script is missing.");
+        var config = LoadSettings();
+        object entry;
+        object enabled;
+        if (config.TryGetValue("Integration", out entry))
+        {
+            var integration = entry as Dictionary<string, object>;
+            if (integration != null && integration.TryGetValue("Enabled", out enabled) && Object.Equals(enabled, true))
+                return RunSuiteScript("Ad-Health.ps1", false); // The shared library already records this run.
+        }
 
+        InstallationState.AssertPrivateDirectory(StateDirectory);
+        string path = Path.Combine(StateDirectory, "jobs.sqlite3");
+        if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
+            throw new IOException("The local job database must not be a reparse point.");
+        DateTime started = DateTime.UtcNow;
+        int exitCode = 1;
+        try
+        {
+            exitCode = RunSuiteScript("Ad-Health.ps1", false);
+            return exitCode;
+        }
+        finally
+        {
+            SqliteJobs.RecordHealth(path, started, exitCode);
+        }
+    }
+
+    private static int RunPowerShell(string script, bool interactive, bool passConfigArgument, string configuration = null)
+    {
+        if (!File.Exists(script))
+            throw new FileNotFoundException("The installed CoreDC script is missing.");
+        configuration = configuration ?? SettingsPath();
         string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
         var command = new ProcessStartInfo(powershell)
         {
-            Arguments = "-NoLogo -NoProfile -NonInteractive -File \"" + healthScript + "\" -ConfigPath \"" + configuration + "\"",
-            WorkingDirectory = suite,
+            Arguments = "-NoLogo -NoProfile " + (interactive ? "" : "-NonInteractive ") + "-File \"" + script + "\""
+                + (passConfigArgument ? " -ConfigPath \"" + configuration + "\"" : ""),
+            WorkingDirectory = Path.GetDirectoryName(script),
             UseShellExecute = false
         };
+        command.EnvironmentVariables["CORE_DC_CONFIG"] = configuration;
         using (var process = Process.Start(command))
         {
             process.WaitForExit();
@@ -326,6 +367,7 @@ internal static class SqliteJobs
     private const int SqliteDone = 101;
     private const int SqliteNull = 5;
     private const int OpenReadonly = 1;
+    private const int OpenReadWriteCreate = 6;
     private const string Library = "winsqlite3.dll";
 
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -338,6 +380,12 @@ internal static class SqliteJobs
     private static extern int sqlite3_prepare_v2(IntPtr database, byte[] sql, int size, out IntPtr statement, IntPtr tail);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     private static extern int sqlite3_bind_int(IntPtr statement, int index, int value);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int sqlite3_bind_double(IntPtr statement, int index, double value);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int sqlite3_bind_text(IntPtr statement, int index, byte[] value, int size, IntPtr destructor);
+    [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
+    private static extern int sqlite3_exec(IntPtr database, byte[] sql, IntPtr callback, IntPtr data, IntPtr errorMessage);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
     private static extern int sqlite3_step(IntPtr statement);
     [DllImport(Library, CallingConvention = CallingConvention.Cdecl)]
@@ -400,6 +448,48 @@ internal static class SqliteJobs
             if (result != SqliteDone)
                 throw new IOException("The local job database could not be read.");
             return jobs;
+        }
+        finally
+        {
+            if (statement != IntPtr.Zero)
+                sqlite3_finalize(statement);
+            if (database != IntPtr.Zero)
+                sqlite3_close(database);
+        }
+    }
+
+    internal static void RecordHealth(string path, DateTime started, int exitCode)
+    {
+        const string schema = @"CREATE TABLE IF NOT EXISTS runs(
+          source TEXT NOT NULL, epoch TEXT NOT NULL, run_id TEXT NOT NULL, job TEXT NOT NULL,
+          category TEXT NOT NULL, status TEXT NOT NULL, started REAL NOT NULL, activity REAL NOT NULL,
+          finished REAL, exit_code INTEGER, summary TEXT NOT NULL DEFAULT '', duration_seconds REAL,
+          PRIMARY KEY(source,epoch,run_id))";
+        const string insert = @"INSERT INTO runs
+          (source,epoch,run_id,job,category,status,started,activity,finished,exit_code,duration_seconds)
+          VALUES (?1,'coredc-standalone-v1',?2,'core-dc-health','health',?3,?4,?5,?5,?6,?7)";
+        IntPtr database = IntPtr.Zero;
+        IntPtr statement = IntPtr.Zero;
+        try
+        {
+            if (sqlite3_open_v2(Utf8(path), out database, OpenReadWriteCreate, IntPtr.Zero) != 0
+                || sqlite3_busy_timeout(database, 2000) != 0
+                || sqlite3_exec(database, Utf8(schema), IntPtr.Zero, IntPtr.Zero, IntPtr.Zero) != 0
+                || sqlite3_prepare_v2(database, Utf8(insert), -1, out statement, IntPtr.Zero) != 0)
+                throw new IOException("Could not initialize the CoreDC job database.");
+
+            var finished = DateTime.UtcNow;
+            var epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+            var copy = new IntPtr(-1); // SQLite copies each managed string before returning.
+            if (sqlite3_bind_text(statement, 1, Utf8(Environment.MachineName), -1, copy) != 0
+                || sqlite3_bind_text(statement, 2, Utf8(Guid.NewGuid().ToString("N")), -1, copy) != 0
+                || sqlite3_bind_text(statement, 3, Utf8(exitCode == 0 ? "success" : "failed"), -1, copy) != 0
+                || sqlite3_bind_double(statement, 4, (started - epoch).TotalSeconds) != 0
+                || sqlite3_bind_double(statement, 5, (finished - epoch).TotalSeconds) != 0
+                || sqlite3_bind_int(statement, 6, exitCode) != 0
+                || sqlite3_bind_double(statement, 7, Math.Max(0, (finished - started).TotalSeconds)) != 0
+                || sqlite3_step(statement) != SqliteDone)
+                throw new IOException("Could not record the CoreDC health job.");
         }
         finally
         {
