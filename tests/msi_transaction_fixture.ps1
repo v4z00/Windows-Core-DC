@@ -83,6 +83,17 @@ if ($menu.Principal.LogonType.ToString() -ne 'Group' -or $menu.Actions[0].Argume
 }
 $healthTask = Get-ScheduledTask -TaskPath '\' -TaskName 'CoreDC health checks'
 if ($healthTask.Actions[0].Arguments -cne 'health') { throw 'The native setup did not register CoreDC health.' }
+$legacyPowerShell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+$legacyArguments = '-NoProfile -File "{0}"' -f (Join-Path $env:RUNNER_TEMP 'Autostart.ps1')
+$legacyAction = New-ScheduledTaskAction -Execute $legacyPowerShell -Argument $legacyArguments
+Set-ScheduledTask -TaskPath '\' -TaskName $menu.TaskName -Action $legacyAction | Out-Null
+Disable-ScheduledTask -TaskPath '\' -TaskName $menu.TaskName | Out-Null
+$null = & $exe setup
+if ($LASTEXITCODE -ne 0) { throw 'Setup could not adopt the existing menu task.' }
+$adopted = Get-ScheduledTask -TaskPath '\' -TaskName $menu.TaskName
+if ($adopted.State -ne 'Disabled' -or $adopted.Actions[0].Execute -ine $exe -or $adopted.Actions[0].Arguments -cne 'menu') {
+    throw 'Task adoption changed the enabled state or did not replace the legacy action.'
+}
 $queued = & $exe update apply --json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $queued.status -ne 'queued') { throw 'Could not queue a local update.' }
 $deadline = [DateTime]::UtcNow.AddSeconds(15)

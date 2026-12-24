@@ -78,7 +78,8 @@ $completed = New-Object 'System.Collections.Generic.List[object]'
 try {
     foreach ($entry in $plan) {
         if ($entry.Existing) {
-            Set-ScheduledTask -InputObject $entry.Existing -Action $entry.Action | Out-Null
+            Set-ScheduledTask -TaskPath $entry.Existing.TaskPath -TaskName $entry.Existing.TaskName `
+                -Action $entry.Action | Out-Null
         } else {
             Register-ScheduledTask -TaskPath '\' -TaskName $entry.Name -Action $entry.Action `
                 -Principal $entry.Principal -Trigger $entry.Trigger -Settings $entry.Settings `

@@ -10,6 +10,8 @@
 - Rebuild the unsigned CLI and MSI independently and compare both outputs in
   CI. Signed tag builds require the channel's CI signer policy and produce
   an unsigned candidate for the external signing step.
+- Fix adoption of existing Task Scheduler entries on Windows PowerShell 5.1
+  by selecting the task by folder and name while replacing only its action.
 
 The native installer accepts a `DELETE` permission on a drive root used as an
 ancestor. It still rejects permissions that let an untrusted account remove

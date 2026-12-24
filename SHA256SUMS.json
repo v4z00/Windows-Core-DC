@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "b15d45f5c2917f5bc26c1d26951df388bc90cd53f2fb7e481bcd9cfd73f0fbe5",
+      "sha256": "7f1435a42f81b23869f6632dce06f461a1f64c2f95db7a3c00ac4ab14013f43f",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -79,7 +79,7 @@
       "mode": "0644"
     },
     "cli/Setup-CoreDCTasks.ps1": {
-      "sha256": "552d08cad5424c069b9f820bacfde6db4ec2d96cbe77eb63128d5215f3b60338",
+      "sha256": "f3deb186c51cd5d7ca36fd4b54630c4555598944cfe12675ac96c7fbd700a874",
       "mode": "0644"
     },
     "cli/UpdateSettings.cs": {
@@ -391,7 +391,7 @@
       "mode": "0644"
     },
     "tests/msi_transaction_fixture.ps1": {
-      "sha256": "8476fbe37729f73eda5bc4e616484190ed9ff390f7627ab87bab996caee3b115",
+      "sha256": "f2d39e270af1a4bf518c26ba97e6a6f20c7492af19769448cf66a595ce42118f",
       "mode": "0644"
     },
     "tests/pester/ADAccountActions.Tests.ps1": {
