@@ -122,7 +122,23 @@ jobs:
             --exe "$RUNNER_TEMP/cli/cli-first/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC-upgrade.msi"
       - name: Build the verified release candidate twice
         if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select((.draft | not) and any(.assets[]; .name == "CoreDC.msi")) | .tag_name' \
+            > "$RUNNER_TEMP/published-msi-tags"
+          PYTHONPATH=packaging python3 - "$GITHUB_REF_NAME" "$RUNNER_TEMP/published-msi-tags" <<'PY'
+          import sys
+          from pathlib import Path
+          from build_msi import release_version
+
+          tag, published = sys.argv[1:]
+          candidate = release_version(tag)[1]
+          for previous in Path(published).read_text().splitlines():
+              if previous != tag and candidate <= release_version(previous)[1]:
+                  raise SystemExit(f'{tag} must have a higher MSI ProductVersion than {previous}')
+          PY
           python3 packaging/build_msi.py --tag "$GITHUB_REF_NAME" \
             --exe "$RUNNER_TEMP/cli/cli-first/CoreDC.exe" --output "$RUNNER_TEMP/release/CoreDC.msi"
           python3 packaging/build_msi.py --tag "$GITHUB_REF_NAME" \

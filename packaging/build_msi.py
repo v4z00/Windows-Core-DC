@@ -25,7 +25,8 @@ def element(parent, name, **attributes):
     return ET.SubElement(parent, f'{{{WIX}}}{name}', attributes)
 
 
-def versions(tag):
+def release_version(tag):
+    """Return the semantic version and the three numerically ordered MSI fields."""
     match = TAG.fullmatch(tag)
     if not match or tag.startswith('staging/') != (match[4] is not None):
         raise ValueError('Expected vX.Y.Z or staging/vX.Y.Z-test.N')
@@ -33,10 +34,14 @@ def versions(tag):
     stage = int(match[4]) if match[4] else 255
     if max(major, minor, patch) > 255 or (match[4] and stage > 254):
         raise ValueError('Version does not fit the MSI version scheme')
-    semantic = f'{major}.{minor}.{patch}'
+    return f'{major}.{minor}.{patch}', (major, minor, patch * 256 + stage)
+
+
+def versions(tag):
+    semantic, product_version = release_version(tag)
     if (ROOT / 'VERSION.txt').read_text(encoding='utf-8').strip() != semantic:
         raise ValueError('Tag version does not match VERSION.txt')
-    return semantic, f'{major}.{minor}.{patch * 256 + stage}'
+    return semantic, '.'.join(map(str, product_version))
 
 
 def identity(name):

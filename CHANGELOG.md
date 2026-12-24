@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.16 – Standalone MSI and verified updates
 
 - Added the initial standalone CLI and MSI build checks. `setup` initializes
   local configuration and tasks, and `migrate` imports a legacy settings file.
   The CLI records standalone health runs locally and can check or queue MSI
   updates verified against the provisioned release policy. This is a
-  staging-only build, not a customer installer.
+   file-only MSI retains local settings and jobs when upgraded or removed.
 - Rebuild the unsigned CLI and MSI independently and compare both outputs in
   CI. Signed tag builds require the channel's CI signer policy and produce
   an unsigned candidate for the external signing step.
@@ -19,6 +19,10 @@
   source hashes and expected Authenticode publisher.
 - Allow the CLI to replace private runtime settings atomically after
   checking the existing configuration's SHA-256.
+- Windows Installer compares the three fields `major.minor.(patch × 256 +
+  sequence)`. Staging uses 1–254; Stable uses 255. After Stable, use a higher
+  semantic version for the next Staging build. Tag CI rejects a candidate
+  that would not advance beyond all previously published MSI versions.
 
 The native installer accepts a `DELETE` permission on a drive root used as an
 ancestor. It still rejects permissions that let an untrusted account remove

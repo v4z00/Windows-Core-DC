@@ -27,6 +27,15 @@ def test_stable_and_staging_versions_have_strict_msi_order():
         MSI.versions(f'staging/v{VERSION}')
 
 
+def test_msi_version_increases_at_each_release_boundary():
+    tags = ('staging/v0.1.15-test.5', 'v0.1.15', 'staging/v0.1.16-test.1',
+            'v0.1.16', 'staging/v0.2.0-test.1', 'v0.255.255', 'staging/v1.0.0-test.1')
+    versions = [MSI.release_version(tag)[1] for tag in tags]
+    assert versions == sorted(set(versions))
+    assert versions[0] == (0, 1, 3845)
+    assert versions[3] == (0, 1, 4351)
+
+
 def test_wix_authoring_preserves_the_upgrade_family_and_does_not_own_user_state(tmp_path):
     executable = tmp_path / 'CoreDC.exe'
     executable.write_bytes(b'fixture')

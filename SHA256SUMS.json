@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "adc24b13f7fa346870fea2ba04b056eb70fdbb17d923a89485dd05e4abdc3cac",
+      "sha256": "d0ac46deeff953dd7c69d106262853d1ac7c3635878218a174894deb9702054c",
       "mode": "0644"
     },
     ".gitignore": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "24fc6a5e21e26e69a3af3d9c7a061094a78080674ab58ca81d0ab73165022b64",
+      "sha256": "d9fdef321c26dd050a304a821d38c109e8ebae3e2726aa846a870717646cd8d6",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -63,7 +63,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "e0a25b3b7adde370a854cb1b4866bdc4b565236f0ee65dcdb1b7cd1bc3b6f071",
+      "sha256": "7470694a0b5af87394b523c1a640e2ad099efbe0e6d9e6d2f7a70703e4d04457",
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
@@ -119,7 +119,7 @@
       "mode": "0755"
     },
     "packaging/build_msi.py": {
-      "sha256": "5eec0268c007e9d5768ff14d7809ee20edadba05a63b1d4ba8a2cce956d47b4c",
+      "sha256": "09f7287b5149020a1796267c8c66c32b757807f1dfd5a0a8986cddecdd0db782",
       "mode": "0644"
     },
     "packaging/release_manifest.py": {
@@ -419,7 +419,7 @@
       "mode": "0644"
     },
     "tests/test_msi_authoring.py": {
-      "sha256": "d6336bb9fca49768c62bc9e8ab33feae2af664e34f304a341c74e85f34b4a530",
+      "sha256": "7f19667ae0e576fa16bd950de7b208845739fa1c13d0de6feb7e4d9827a298d0",
       "mode": "0644"
     },
     "tests/test_role_context.py": {
