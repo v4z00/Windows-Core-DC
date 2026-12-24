@@ -83,12 +83,19 @@ def author(stage, tag, msi_version):
         Compressed='yes',
         InstallScope='perMachine',
     )
+    upgrade = element(product, 'Upgrade', Id=str(UPGRADE_CODE).upper())
+    element(upgrade, 'UpgradeVersion', Property='COREDC_OLDER', Maximum=msi_version, IncludeMaximum='no')
     element(
-        product,
-        'MajorUpgrade',
-        Schedule='afterInstallInitialize',
-        DowngradeErrorMessage='A newer CoreDC is already installed.',
+        upgrade,
+        'UpgradeVersion',
+        Property='COREDC_NEWER',
+        Minimum=msi_version,
+        IncludeMinimum='yes',
+        OnlyDetect='yes',
     )
+    element(product, 'Condition', Message='A newer CoreDC is already installed.').text = 'Installed OR NOT COREDC_NEWER'
+    sequence = element(product, 'InstallExecuteSequence')
+    element(sequence, 'RemoveExistingProducts', After='InstallInitialize').text = 'COREDC_OLDER'
     element(product, 'Media', Id='1', Cabinet='CoreDC.cab', EmbedCab='yes')
     element(product, 'Property', Id='REBOOT', Value='ReallySuppress')
 

@@ -39,7 +39,10 @@ def test_wix_authoring_preserves_the_upgrade_family_and_does_not_own_user_state(
         assert product is not None
         assert product.attrib['UpgradeCode'] == str(MSI.UPGRADE_CODE).upper()
         assert product.find("w:Property[@Id='REBOOT']", namespace).attrib['Value'] == 'ReallySuppress'
-        assert product.find('w:MajorUpgrade', namespace).attrib['Schedule'] == 'afterInstallInitialize'
+        remove = product.find('w:InstallExecuteSequence/w:RemoveExistingProducts', namespace)
+        assert remove is not None and remove.attrib['After'] == 'InstallInitialize' and remove.text == 'COREDC_OLDER'
+        newer = product.find("w:Upgrade/w:UpgradeVersion[@Property='COREDC_NEWER']", namespace)
+        assert newer is not None and newer.attrib['OnlyDetect'] == 'yes'
         assert product.find(".//w:Directory[@Id='ProgramFiles64Folder']", namespace) is not None
         assert product.find(".//w:Directory[@Id='CommonAppDataFolder']", namespace) is None
         files = {file.attrib['Name'] for file in product.findall('.//w:File', namespace)}

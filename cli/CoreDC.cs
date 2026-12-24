@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Globalization;
 using System.IO;
 using System.Reflection;
@@ -23,6 +24,7 @@ internal static class CoreDC
             Console.WriteLine("CoreDC jobs [status|last|history] [--limit N] [--json]");
             Console.WriteLine("CoreDC status [--json]");
             Console.WriteLine("CoreDC version [--json]");
+            Console.WriteLine("CoreDC health");
             Console.WriteLine("CoreDC config get [--json]");
             Console.WriteLine("CoreDC config set auto|controller|pinned stable|staging [tag]");
             return 0;
@@ -33,6 +35,8 @@ internal static class CoreDC
             string command = args[0];
             if (command == "config")
                 return Configure(args);
+            if (command == "health" && args.Length == 1)
+                return RunHealth();
             bool asJson = false;
             int limit = 20;
             string query = "status";
@@ -111,16 +115,46 @@ internal static class CoreDC
         return null;
     }
 
-    private static Dictionary<string, object> LoadSettings()
+    private static string SettingsPath()
     {
         string path = Environment.GetEnvironmentVariable("CORE_DC_CONFIG");
         if (String.IsNullOrEmpty(path))
         {
             path = Path.Combine(StateDirectory, "config", "settings.json");
             if (!File.Exists(path))
-                path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config", "settings.json");
+            {
+                string legacy = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory), "CoreDCSuite", "config", "settings.json");
+                path = File.Exists(legacy) ? legacy : Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "config", "settings.json");
+            }
         }
-        return Json.Deserialize<Dictionary<string, object>>(File.ReadAllText(path, Encoding.UTF8));
+        return Path.GetFullPath(path);
+    }
+
+    private static Dictionary<string, object> LoadSettings()
+    {
+        return Json.Deserialize<Dictionary<string, object>>(File.ReadAllText(SettingsPath(), Encoding.UTF8));
+    }
+
+    private static int RunHealth()
+    {
+        string configuration = SettingsPath();
+        string suite = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "suite");
+        string healthScript = Path.Combine(suite, "Ad-Health.ps1");
+        if (!File.Exists(healthScript))
+            throw new FileNotFoundException("The installed CoreDC health script is missing.");
+
+        string powershell = Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe");
+        var command = new ProcessStartInfo(powershell)
+        {
+            Arguments = "-NoLogo -NoProfile -NonInteractive -File \"" + healthScript + "\" -ConfigPath \"" + configuration + "\"",
+            WorkingDirectory = suite,
+            UseShellExecute = false
+        };
+        using (var process = Process.Start(command))
+        {
+            process.WaitForExit();
+            return process.ExitCode;
+        }
     }
 
     private static int ShowJobs(string query, int limit, bool asJson)

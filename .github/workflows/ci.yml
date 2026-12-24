@@ -30,10 +30,19 @@ jobs:
             -out:"$RUNNER_TEMP/CoreDC.exe" cli/CoreDC.cs cli/UpdateSettings.cs "$RUNNER_TEMP/Version.cs"
           python3 packaging/build_msi.py --tag "staging/v$version-test.1" \
             --exe "$RUNNER_TEMP/CoreDC.exe" --output "$RUNNER_TEMP/CoreDC.msi"
-          msiinfo export "$RUNNER_TEMP/CoreDC.msi" Property | tee "$RUNNER_TEMP/Property.idt"
+          msiinfo export "$RUNNER_TEMP/CoreDC.msi" Property | tr -d '\r' | tee "$RUNNER_TEMP/Property.idt"
           grep -Fx $'REBOOT\tReallySuppress' "$RUNNER_TEMP/Property.idt"
           grep -Fi 'C82957F7-8182-4E16-ACC6-7A8EF4EC25B3' "$RUNNER_TEMP/Property.idt"
-          msiinfo export "$RUNNER_TEMP/CoreDC.msi" Upgrade
+          msiinfo export "$RUNNER_TEMP/CoreDC.msi" Upgrade | tr -d '\r' | tee "$RUNNER_TEMP/Upgrade.idt"
+          grep -F 'COREDC_NEWER' "$RUNNER_TEMP/Upgrade.idt"
+          msiinfo export "$RUNNER_TEMP/CoreDC.msi" InstallExecuteSequence | tr -d '\r' | tee "$RUNNER_TEMP/Sequence.idt"
+          awk -F '\t' '
+            $1 == "InstallInitialize" { init = $3 }
+            $1 == "RemoveExistingProducts" { remove = $3 }
+            $1 == "InstallFiles" { files = $3 }
+            $1 == "ForceReboot" || $1 == "ScheduleReboot" { reboot = 1 }
+            END { exit !(init && init < remove && remove < files && !reboot) }
+          ' "$RUNNER_TEMP/Sequence.idt"
 
   checks:
     name: ${{ matrix.name }}

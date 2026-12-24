@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "56a8fffc47ed7f5463149d8e944bcc8a99233cb40addc3a91ae7e1d7a1ffe663",
+      "sha256": "3597582b9d1eb8492002ab33341210fc0c2bb41915d6ad50608b7459c22dea63",
       "mode": "0644"
     },
     ".gitignore": {
@@ -67,7 +67,7 @@
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
-      "sha256": "bec2fbabb613b819486fbdf84b56d181bff9bab0ebf53b017af012783ab5bcd4",
+      "sha256": "39f2acf0278ca333c742b3be5da7b8c9840f90ca5dd4cf3328dc8efb58d65cfa",
       "mode": "0644"
     },
     "cli/UpdateSettings.cs": {
@@ -107,7 +107,11 @@
       "mode": "0755"
     },
     "packaging/build_msi.py": {
-      "sha256": "91d143238fac8247868e938637eb7bd830bcab1c3e5bea1f014d3f7dbb420666",
+      "sha256": "8f2ae8242295bb7bce85d0fed755908fc770b1fdafbc3474657f1f3d0ac5afc7",
+      "mode": "0644"
+    },
+    "packaging/release_manifest.py": {
+      "sha256": "af393e41f11ff8812c9dfe19f05c52a89b459abe1188b94039f229c15ff5fa86",
       "mode": "0644"
     },
     "roles/core_dc_suite/defaults/main.yml": {
@@ -399,7 +403,7 @@
       "mode": "0644"
     },
     "tests/test_msi_authoring.py": {
-      "sha256": "fc4652feb729e58776f1ba1c199af50a51257f02b0caba59b81761ac070f26bb",
+      "sha256": "5b46c0ae68d1b05d58e1a7291ba8824c2993c35dc6057906591c1c61ae46d94a",
       "mode": "0644"
     },
     "tests/test_role_context.py": {
