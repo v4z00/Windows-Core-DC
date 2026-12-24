@@ -13,6 +13,8 @@ internal static class MsiAuthenticode
     private const string CodeSigningOid = "1.3.6.1.5.5.7.3.3";
     private const uint Encoding = 0x10001;
     private const uint AllocateDecodeBuffer = 0x8000;
+    private const uint RsaAesProvider = 24;
+    private const uint VerifyContext = 0xf0000000;
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Blob
@@ -97,6 +99,15 @@ internal static class MsiAuthenticode
     [DllImport("kernel32.dll", ExactSpelling = true)]
     private static extern IntPtr LocalFree(IntPtr buffer);
 
+    [DllImport("advapi32.dll", ExactSpelling = true, CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CryptAcquireContextW(out IntPtr provider, string container, string providerName,
+        uint providerType, uint flags);
+
+    [DllImport("advapi32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CryptReleaseContext(IntPtr provider, uint flags);
+
     internal static void Verify(string path, string certificateHash, string receiptThumbprint)
     {
         string fullPath = Path.GetFullPath(path);
@@ -158,6 +169,10 @@ internal static class MsiAuthenticode
             var signed = (IndirectData)Marshal.PtrToStructure(indirect, typeof(IndirectData));
             if (Marshal.PtrToStringAnsi(signed.DigestAlgorithm.Oid) != Sha256Oid || signed.Digest.Size != 32)
                 throw new InvalidDataException("The Authenticode file digest must use SHA-256.");
+            // The MSI SIP uses CryptoAPI through this context. Legacy default
+            // providers may not implement CALG_SHA_256.
+            if (!CryptAcquireContextW(out subject.Provider, null, null, RsaAesProvider, VerifyContext))
+                throw new InvalidDataException("Windows could not create a SHA-256 verification context.");
             subject.DigestAlgorithm = signed.DigestAlgorithm;
             if (!verify(ref subject, indirect))
                 throw new InvalidDataException("Windows rejected the embedded Authenticode file digest ("
@@ -165,6 +180,8 @@ internal static class MsiAuthenticode
         }
         finally
         {
+            if (subject.Provider != IntPtr.Zero)
+                CryptReleaseContext(subject.Provider, 0);
             if (indirect != IntPtr.Zero)
                 LocalFree(indirect);
             Marshal.FreeHGlobal(subject.FileName);

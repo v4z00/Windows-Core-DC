@@ -28,6 +28,7 @@ internal static class CoreDC
             Console.WriteLine("CoreDC config get [--json]");
             Console.WriteLine("CoreDC config set auto|controller|pinned stable|staging [tag]");
             Console.WriteLine("CoreDC update check [--json]");
+            Console.WriteLine("CoreDC update apply [--json]");
             Console.WriteLine("CoreDC setup");
             Console.WriteLine("CoreDC migrate [--from-config PATH]");
             return 0;
@@ -45,7 +46,10 @@ internal static class CoreDC
                 return Configure(args);
             if (command == "update" && (args.Length == 2 || (args.Length == 3 && args[2] == "--json"))
                 && args[1] == "check")
-                return CheckUpdate(args.Length == 3);
+                return RunUpdate(false, args.Length == 3);
+            if (command == "update" && (args.Length == 2 || (args.Length == 3 && args[2] == "--json"))
+                && args[1] == "apply")
+                return RunUpdate(true, args.Length == 3);
             if (command == "health" && args.Length == 1)
                 return RunHealth();
             if ((command == "setup" || command == "migrate") && args.Length == 1)
@@ -167,21 +171,40 @@ internal static class CoreDC
         return result;
     }
 
-    private static int CheckUpdate(bool asJson)
+    private static int RunUpdate(bool apply, bool asJson)
     {
         var installed = ReadPackageInfo();
         if (installed == null)
             throw new IOException("MSI update checks require an MSI installation.");
         var settings = UpdateSettings.Load(StateDirectory);
         settings.Validate();
+        if (apply && settings.mode == "controller")
+        {
+            Console.WriteLine(asJson
+                ? Json.Serialize(new { mode = "controller", status = "controller_required" })
+                : "This CoreDC installation is updated by its controller.");
+            return 0;
+        }
         string verifier = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Verify-CoreDCPackage.ps1");
         var command = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))
         {
-            Arguments = "-NoLogo -NoProfile -NonInteractive -File \"" + verifier + "\" -VerifyMsi -Json -InstalledMsiVersion "
+            Arguments = "-NoLogo -NoProfile -NonInteractive -File \"" + verifier + "\" -VerifyMsi -InstalledMsiVersion "
                 + installed.msi_version + (settings.mode == "pinned" ? " -Tag " + settings.tag : " -LatestChannel " + settings.channel),
             UseShellExecute = false,
-            RedirectStandardOutput = true
+            RedirectStandardOutput = !apply
         };
+        if (apply)
+        {
+            using (var current = Process.GetCurrentProcess())
+                command.Arguments += " -ApplyVerifiedMsi -UpdateParentId " + current.Id.ToString(CultureInfo.InvariantCulture)
+                    + " -UpdateParentStart " + current.StartTime.ToUniversalTime().Ticks.ToString(CultureInfo.InvariantCulture);
+            using (Process.Start(command)) { }
+            Console.WriteLine(asJson
+                ? Json.Serialize(new { status = "queued", logs = Path.Combine(StateDirectory, "logs") })
+                : "Update queued. Its result will be recorded in the local CoreDC logs directory.");
+            return 0;
+        }
+        command.Arguments += " -Json";
         using (var process = Process.Start(command))
         {
             string output = process.StandardOutput.ReadToEnd();

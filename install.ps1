@@ -26,6 +26,11 @@ param(
     [switch]$VerifyRelease,
     [switch]$VerifyMsi,
     [switch]$KeepVerifiedMsi,
+    [switch]$ApplyVerifiedMsi,
+    [ValidateRange(1, [int]::MaxValue)]
+    [int]$UpdateParentId,
+    [ValidatePattern('\A[0-9]{1,19}\z')]
+    [string]$UpdateParentStart,
     [switch]$Json,
     [ValidatePattern('\A[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,5}\z')]
     [string]$InstalledMsiVersion,
@@ -613,6 +618,75 @@ function Get-CoreMsiProperties {
     }
 }
 
+function Invoke-CoreMsiUpdate {
+    param($Candidate, [string]$Channel, [int]$ParentId, [string]$ParentStart, [string]$InstalledVersion)
+
+    $parent = Get-Process -Id $ParentId -ErrorAction SilentlyContinue
+    if ($parent -and $parent.StartTime.ToUniversalTime().Ticks.ToString() -ceq $ParentStart) {
+        if (-not $parent.WaitForExit(15000)) { throw 'Close the previous CoreDC.exe before updating.' }
+    }
+
+    $programData = [Environment]::GetFolderPath('CommonApplicationData')
+    $program = Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'CoreDC'
+    if (-not $PSScriptRoot.Equals($program, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Apply can only be run using the installed CoreDC updater.'
+    }
+    $state = Join-Path $programData 'CoreDCSuite'
+    $logs = Join-Path $state 'logs'
+    if (-not (Test-Path -LiteralPath $logs)) { Initialize-CoreStageDirectory $logs }
+    Assert-CoreTrustAcl $logs -Directory
+    $id = [guid]::NewGuid().ToString('N')
+    $log = Join-Path $logs "msi-update-$id.log"
+    $resultPath = Join-Path $logs "update-$id.json"
+    $result = [ordered]@{ tag = $Candidate.Tag; status = 'failed'; installer_exit = $null; setup_exit = $null }
+    $mutex = [Threading.Mutex]::new($false, 'Global\CoreDC.UpdateSettings')
+    $locked = $false
+    try {
+        try { $locked = $mutex.WaitOne(0) }
+        catch [Threading.AbandonedMutexException] {
+            $locked = $true
+            throw 'An earlier CoreDC update was interrupted; verify the installed version before retrying.'
+        }
+        if (-not $locked) { throw 'Another CoreDC update or configuration change is running.' }
+        $runner = Join-Path $program 'CoreDC.exe'
+        $settings = & $runner config get --json | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $settings.mode -notin 'auto','pinned' -or $settings.channel -cne $Channel -or
+            ($settings.mode -eq 'pinned' -and $settings.tag -cne $Candidate.Tag)) {
+            throw 'The local update mode, channel or pin no longer allows this update.'
+        }
+        $installed = & $runner version --json | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or $installed.msi_version -cne $InstalledVersion) {
+            throw 'The installed CoreDC version changed; check again before applying.'
+        }
+        if ([version]$Candidate.MsiVersion -le [version]$installed.msi_version) {
+            $result.status = 'current'
+            return
+        }
+
+        # Windows Installer serializes the actual transaction, including win_package.
+        $msiexec = Join-Path ([Environment]::SystemDirectory) 'msiexec.exe'
+        $arguments = '/i "{0}" /qn /norestart REBOOT=ReallySuppress /l*v "{1}"' -f $Candidate.Path, $log
+        $installer = Start-Process -FilePath $msiexec -ArgumentList $arguments -Wait -PassThru
+        $result.installer_exit = $installer.ExitCode
+        if ($installer.ExitCode -eq 3010) {
+            $result.status = 'restart_required'
+            Write-Warning 'Windows Installer reported a pending restart. No restart was started.'
+            return
+        }
+        if ($installer.ExitCode -ne 0) { throw "Windows Installer failed with exit code $($installer.ExitCode)." }
+        & $runner setup
+        $result.setup_exit = $LASTEXITCODE
+        if ($LASTEXITCODE -ne 0) { throw 'Files were upgraded, but coredc setup failed.' }
+        $result.status = 'success'
+    } finally {
+        try { [IO.File]::WriteAllText($resultPath, ($result | ConvertTo-Json -Compress), $utf8) }
+        finally {
+            if ($locked) { $mutex.ReleaseMutex() }
+            $mutex.Dispose()
+        }
+    }
+}
+
 function Save-CoreSuite {
     param($Client, [string]$RepoApi, [string]$Ref, [string]$Stage, [securestring]$Token,
         [string]$ExpectedHash, [string]$VerifiedCommit)
@@ -651,8 +725,12 @@ function Save-CoreSuite {
 }
 
 if ($env:OS -ne 'Windows_NT') { throw 'Windows is required.' }
-if (($KeepVerifiedMsi -or $InstalledMsiVersion -or $Json) -and -not $VerifyMsi) {
+if (($KeepVerifiedMsi -or $ApplyVerifiedMsi -or $InstalledMsiVersion -or $Json) -and -not $VerifyMsi) {
     throw 'MSI options require -VerifyMsi.'
+}
+if ($ApplyVerifiedMsi -and (-not $UpdateParentId -or -not $UpdateParentStart -or
+    -not $InstalledMsiVersion -or $KeepVerifiedMsi -or $Json)) {
+    throw 'MSI apply requires an installed CoreDC invocation.'
 }
 if ($VerifyMsi) {
     if ($VerifyRelease -or $Private) { throw '-VerifyMsi uses the anonymous public release and verifies its tag.' }
@@ -754,6 +832,13 @@ try {
             if ($VerifyMsi) {
                 $msi = Get-CoreVerifiedMsi -Client $client -RepoApi $repoApi -Release $release `
                     -VerifiedTag $verified -Trust $trust -Ssh $ssh -Stage $stage -InstalledVersion $InstalledMsiVersion
+                if ($ApplyVerifiedMsi) {
+                    if ($PSCmdlet.ShouldProcess($msi.Tag, 'Install the verified CoreDC MSI')) {
+                        Invoke-CoreMsiUpdate -Candidate $msi -Channel $release.Channel -ParentId $UpdateParentId `
+                            -ParentStart $UpdateParentStart -InstalledVersion $InstalledMsiVersion
+                    }
+                    return
+                }
                 if ($KeepVerifiedMsi) { $keepStage = $true }
                 else { $msi.Path = $null }
                 if ($Json) { return ($msi | ConvertTo-Json -Compress) }

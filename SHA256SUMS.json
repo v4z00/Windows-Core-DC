@@ -67,7 +67,7 @@
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
-      "sha256": "ee7e27fbe6323aab49aaf45ca89bd3206f062731b13d75fddf97804703677083",
+      "sha256": "da580710ef8f108d9d52a1cbec0b0206f5ce473c6e950222eef9b6ab899f1883",
       "mode": "0644"
     },
     "cli/InstallationState.cs": {
@@ -75,7 +75,7 @@
       "mode": "0644"
     },
     "cli/MsiAuthenticode.cs": {
-      "sha256": "ad1120f07ec6ef038cd0fd6d7577acfd089ebbc6ce62041af757d5e9c0b1867a",
+      "sha256": "a35424e99c39f41cfa32ce8fb664cbd9a37598082f35784bd5f0e90feed4794b",
       "mode": "0644"
     },
     "cli/UpdateSettings.cs": {
@@ -99,7 +99,7 @@
       "mode": "0644"
     },
     "install.ps1": {
-      "sha256": "cc113a3bf6494447b1f21cdc6f83b43f8f79420ad88c7faa302223a8481b9b2c",
+      "sha256": "7986fc37f65088edd80b57ad15fe25fc1a352e568926c1ac92a8261481b8983c",
       "mode": "0644"
     },
     "integration/core-dc.json": {
