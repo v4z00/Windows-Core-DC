@@ -379,7 +379,7 @@
       "mode": "0644"
     },
     "tests/msi_transaction_fixture.ps1": {
-      "sha256": "97893b53b56d930ad381c6db6a8d763f1875561252d808f1087834ad9495e839",
+      "sha256": "fd049e606d6cc71fcf589cfb58bbc577b08aa0373773fc48a4ec405193cb9302",
       "mode": "0644"
     },
     "tests/pester/ADAccountActions.Tests.ps1": {

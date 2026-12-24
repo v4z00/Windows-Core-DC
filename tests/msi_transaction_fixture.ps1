@@ -10,6 +10,18 @@ if (Test-Path -LiteralPath $state) { throw 'The state directory must not already
 $program = Join-Path $env:ProgramFiles 'CoreDC'
 $exe = Join-Path $program 'CoreDC.exe'
 
+$tokens = $errorsFound = $null
+$installerSource = Join-Path $PSScriptRoot '..\install.ps1'
+$installerAst = [Management.Automation.Language.Parser]::ParseFile($installerSource, [ref]$tokens, [ref]$errorsFound)
+if ($errorsFound.Count) { throw $errorsFound[0].Message }
+$msiReader = $installerAst.Find({
+    param($node)
+    $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Get-CoreMsiProperties'
+}, $true)
+. ([scriptblock]::Create($msiReader.Extent.Text))
+$product = Get-CoreMsiProperties (Join-Path $Packages 'CoreDC.msi')
+if ($product.UpgradeCode -ine '{C82957F7-8182-4E16-ACC6-7A8EF4EC25B3}') { throw 'Incorrect MSI upgrade family.' }
+
 function Invoke-MsiFixture {
     param([string]$Operation, [string]$File, [int]$Expected)
     $log = Join-Path $env:RUNNER_TEMP ('CoreDC-msi-' + [guid]::NewGuid().ToString('N') + '.log')
@@ -57,8 +69,9 @@ if ($LASTEXITCODE -ne 0 -or @($jobs | Where-Object { $_.job -eq 'core-dc-health'
 $status = & $exe status --json | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $status.status -ne 'success') { throw 'Local health snapshot could not be read.' }
 foreach ($mode in 'controller', 'auto', 'pinned') {
-    $options = if ($mode -eq 'pinned') { @('stable', 'v0.1.15') } else { @('stable') }
-    $null = & $exe config set $mode @options
+    $arguments = @('config', 'set', $mode, 'stable')
+    if ($mode -eq 'pinned') { $arguments += 'v0.1.15' }
+    $null = & $exe @arguments
     if ($LASTEXITCODE -ne 0) { throw "Cannot set update mode: $mode" }
     $checked = & $exe config get --json | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0 -or $checked.mode -ne $mode) { throw "Update mode not persisted: $mode" }
