@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "86817f76549c89335b351890a93aa2643699fbb16da1ecc368cd764295710f96",
+      "sha256": "c1c079d413127b68772e8a03af956e84d781ca180e7b3818dfd4f23ad12e8d52",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -63,7 +63,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "bd270b0ddecef6c53cde260e7964048b1186147606e6643d2ccb8cf04e167bd1",
+      "sha256": "447836d46f39c5900faf74ad6a6554b8e1fafeca1f78de0416d5f05c6e09a080",
       "mode": "0644"
     },
     "cli/CoreDC.cs": {

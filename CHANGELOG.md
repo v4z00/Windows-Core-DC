@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.18 – Controller MSI routing
 
 - Route the controller's `core-dc` command through the serial CoreDC MSI site
   playbook. Requires Allgm's `core_dc_msi` role and a locally provisioned
