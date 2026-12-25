@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.19 – Release tag metadata guard
+
+- Reject release tags whose signed metadata does not bind the exact module,
+  origin, channel and tag required by the controller and Windows verifier.
+
 ## 0.1.18 – Controller MSI routing
 
 - Route the controller's `core-dc` command through the serial CoreDC MSI site

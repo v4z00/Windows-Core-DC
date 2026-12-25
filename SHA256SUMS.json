@@ -11,7 +11,7 @@
       "mode": "0755"
     },
     ".githooks/pre-push": {
-      "sha256": "d3397448fb334fce6cc264a83d287d3043424cb03162cbd67cbd52a577ce635d",
+      "sha256": "7c24f22590ef274e53a89f1e35dc975e7871c8c34e815d182e7e846c7aef758f",
       "mode": "0755"
     },
     ".githooks/staging_manifest.py": {
@@ -27,7 +27,7 @@
       "mode": "0644"
     },
     ".github/workflows/ci.yml": {
-      "sha256": "15323015a9a687ba982b7f089272e087a266fc5e63204a0c86345bb00ca8daed",
+      "sha256": "e5b2f7fc56fb325c139c273fe5e8359feab9c59ab3643d3740629ba0458f85f4",
       "mode": "0644"
     },
     ".gitignore": {
@@ -35,7 +35,7 @@
       "mode": "0644"
     },
     "CHANGELOG.md": {
-      "sha256": "c1c079d413127b68772e8a03af956e84d781ca180e7b3818dfd4f23ad12e8d52",
+      "sha256": "e4d1acdd94f82153de4379f7dca3d4d727419560d27ee9cc506e96ab84428498",
       "mode": "0644"
     },
     "INSTALL.de.md": {
@@ -63,7 +63,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "447836d46f39c5900faf74ad6a6554b8e1fafeca1f78de0416d5f05c6e09a080",
+      "sha256": "b6961620d618f9cb3418be09f15e730af410a3e0a3e1d3a649c8892bfa7317d4",
       "mode": "0644"
     },
     "cli/CoreDC.cs": {
@@ -120,6 +120,10 @@
     },
     "packaging/build_msi.py": {
       "sha256": "09f7287b5149020a1796267c8c66c32b757807f1dfd5a0a8986cddecdd0db782",
+      "mode": "0644"
+    },
+    "packaging/check_release_tag.py": {
+      "sha256": "52211d422f2c330d78c60ad6e658b65ad47a859f84caef9051fdb77f121af346",
       "mode": "0644"
     },
     "packaging/release_manifest.py": {

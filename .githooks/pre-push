@@ -1,6 +1,16 @@
 #!/bin/sh
 set -eu
 cd "$(git rev-parse --show-toplevel)"
-while read -r _local_ref local_oid _remote_ref _remote_oid; do
-    case "$local_oid" in *[!0]*) python3 .githooks/staging_manifest.py addon-verify CoreDC "$local_oid" ;; esac
+while read -r _local_ref local_oid remote_ref _remote_oid; do
+    case "$local_oid" in
+        *[!0]*)
+            case "$remote_ref" in
+                refs/tags/v*|refs/tags/staging/v*)
+                    git cat-file tag "$local_oid" |
+                        python3 -B packaging/check_release_tag.py "${remote_ref#refs/tags/}"
+                    ;;
+            esac
+            python3 .githooks/staging_manifest.py addon-verify CoreDC "$local_oid"
+            ;;
+    esac
 done

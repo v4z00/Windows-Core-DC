@@ -45,6 +45,7 @@ jobs:
           test "$(git cat-file -t "$GITHUB_REF")" = tag
           test "$(git for-each-ref --format='%(tag)' "$GITHUB_REF")" = "$GITHUB_REF_NAME"
           test "$(git rev-parse "$GITHUB_REF^{commit}")" = "$(git rev-parse HEAD)"
+          git cat-file tag "$GITHUB_REF" | python -B packaging/check_release_tag.py "$GITHUB_REF_NAME"
           git merge-base --is-ancestor HEAD "refs/remotes/origin/$branch"
           trust=$(mktemp -d)
           trap 'rm -rf -- "$trust"' EXIT
